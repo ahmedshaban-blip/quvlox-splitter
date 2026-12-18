@@ -9,6 +9,7 @@ import './styles/forms.css';
 import './styles/input.css';
 import './styles/screens.css';
 import './styles/results.css';
+import './styles/responsive.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('missing #root');

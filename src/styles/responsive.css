@@ -1,0 +1,84 @@
+/* Tablet: keep two columns, give the rail less room. */
+@media (max-width: 1080px) {
+  .canvas { padding: 20px 24px 16px; }
+  .grid2 { grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }
+  .topbar, .footbar { padding: 0 24px; }
+  .toggle button { min-height: 40px; }
+  .token-row .act { min-height: 40px; display: inline-flex; align-items: center; }
+  .dl { min-height: 44px; align-items: center; }
+}
+
+/* Narrow tablet and phone: one column, rail drops below the main column. */
+@media (max-width: 780px) {
+  .canvas { padding: 16px 16px 12px; }
+  .grid2 { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .topbar { padding: 0 16px; height: 56px; }
+  .footbar { padding: 0 16px; }
+  .meta { display: none; }
+  .brand-name { font-size: 13px; letter-spacing: 0.16em; }
+  .hero { padding: 22px 20px 26px; border-radius: 12px; }
+  .hero h1 { font-size: 27px; letter-spacing: -0.03em; }
+  .hero p { font-size: 13.5px; }
+  .hero-diagram { display: none; }
+  .module-head { padding: 12px 16px; }
+  .form-body { padding: 14px 16px 2px; }
+  .form-foot { flex-wrap: wrap; gap: 12px 18px; padding: 12px 16px; }
+  .form-foot .btn { width: 100%; margin-left: 0; height: 48px; }
+  .panel-pad { padding: 12px 16px; }
+  .steps, .chart, .log { padding-left: 16px; padding-right: 16px; }
+  .spec, .guarantee, .caption { padding-left: 16px; padding-right: 16px; }
+  .guarantee { padding-left: 16px; padding-right: 16px; }
+  .res-head { flex-direction: column; align-items: stretch; gap: 14px; }
+  .res-head h2 { font-size: 27px; }
+  .res-actions { justify-content: space-between; }
+  .res-actions .btn { height: 48px; }
+  .ticker { grid-template-columns: 1fr 1fr !important; }
+  .ticker > div:nth-child(odd) { border-left: none; }
+  .ticker > div { padding: 10px 16px; }
+  .row2 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .input { height: 48px; }
+  .btn { min-height: 44px; }
+  .toggle button { min-height: 40px; padding: 0 12px; }
+  .dl { min-height: 44px; }
+  .token-row { flex-wrap: wrap; gap: 8px 10px; }
+  .token-row .act { margin-left: 0; padding: 8px 0; min-height: 44px; display: inline-flex; align-items: center; }
+  .bar-labels span { font-size: 8px; }
+  .legend { flex-wrap: wrap; gap: 10px 16px; }
+  .legend .tail { margin-left: 0; }
+  .presence { flex-wrap: wrap; }
+  .sizebar b { width: auto; white-space: nowrap; }
+  .crow { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .crow .v { margin-left: 0; }
+}
+
+/* Phone: the parts table becomes labelled rows instead of a squeezed table. */
+@media (max-width: 780px) {
+  table, thead, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tbody tr { border-top: 1px solid var(--border-subtle); padding: 10px 0 6px; }
+  tbody td { border: 0; padding: 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: right; }
+  tbody td::before {
+    content: attr(data-label);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    text-align: left;
+    flex: none;
+  }
+  tbody td.part { font-size: 15px; font-weight: 600; }
+  tbody td.path { white-space: normal; word-break: break-all; padding-right: 0; }
+  tbody td.act { justify-content: space-between; }
+  .dl { padding: 12px 0; min-height: 44px; }
+  .sizebar .track { width: 64px; }
+  .sizebar b { width: 54px; }
+}
+
+@media (max-width: 420px) {
+  .hero h1 { font-size: 24px; }
+  .big { font-size: 24px; }
+  .res-head h2 { font-size: 24px; }
+  .brand-sub { display: none; }
+  .brand-div { display: none; }
+}

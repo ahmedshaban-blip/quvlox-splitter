@@ -4,17 +4,17 @@ import { bytesLabel } from '../../format/format.ts';
 export function PartRow({ part, firstPath, width, onDownload }: { part: PartSummary; firstPath: string; width: number; onDownload: () => void }) {
   return (
     <tr>
-      <td className="part">p{String(part.part).padStart(2, '0')}</td>
-      <td className="files">{part.files} files</td>
-      <td className="path" title={firstPath}>{firstPath}</td>
-      <td className="num">
+      <td className="part" data-label="Part">p{String(part.part).padStart(2, '0')}</td>
+      <td className="files" data-label="Files">{part.files} files</td>
+      <td className="path" data-label="First file" title={firstPath}>{firstPath}</td>
+      <td className="num" data-label="Size">
         <span className="sizebar">
           <span className="track"><u style={{ width: `${Math.max(4, width)}%` }} /></span>
           <b>{bytesLabel(part.bytes)}</b>
         </span>
       </td>
-      <td className="num">≈ {part.tokens.toLocaleString('en-US')}</td>
-      <td className="act">
+      <td className="num" data-label="Approx. tokens">≈ {part.tokens.toLocaleString('en-US')}</td>
+      <td className="act" data-label="Download">
         <button type="button" className="dl" onClick={onDownload}>txt ↓</button>
       </td>
     </tr>

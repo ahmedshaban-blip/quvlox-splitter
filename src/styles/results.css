@@ -37,6 +37,7 @@ tbody td.act { text-align: right; }
   align-items: center;
   gap: 6px;
 }
+.dl { padding: 6px 2px; }
 .dl:hover { color: var(--primary-hover); }
 .sizebar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .sizebar .track {
