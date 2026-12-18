@@ -1,0 +1,9 @@
+name = "quvlox-splitter-api"
+account_id = "fb7bd3c065481011dc7b5cfa0424b9cf"
+main = "src/worker/index.ts"
+compatibility_date = "2026-12-01"
+
+# Set this to the Pages URL before the production deploy:
+#   npx wrangler deploy --var ALLOWED_ORIGIN:https://<pages-host>
+[vars]
+ALLOWED_ORIGIN = "https://quvlox-splitter.pages.dev"

@@ -1,0 +1,89 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GitHubRepoSource } from '../src/data/github/github-repo-source.ts';
+import { RepoAccessError } from '../src/data/github/http-errors.ts';
+import { RepoRef } from '../src/domain/values/repo-ref.ts';
+
+const sha = 'c'.repeat(40);
+const archive = new Uint8Array([1, 2, 3]);
+
+function pkt(line: string): string {
+  return (line.length + 4).toString(16).padStart(4, '0') + line;
+}
+
+const advertisement = new TextEncoder().encode(
+  pkt('# service=git-upload-pack\n') + '0000' + pkt(`${sha} HEAD\u0000symref=HEAD:refs/heads/main`) + pkt(`${sha} refs/heads/main`) + '0000',
+);
+
+interface Call {
+  readonly url: string;
+  readonly authorization?: string;
+}
+
+function stub(status = 200): { fetchImpl: typeof fetch; calls: Call[] } {
+  const calls: Call[] = [];
+  const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    calls.push({ url, authorization: headers.Authorization });
+    if (status !== 200) return new Response('nope', { status });
+    if (url.includes('info/refs')) return new Response(advertisement, { status: 200 });
+    return new Response(archive, { status: 200 });
+  }) as typeof fetch;
+  return { fetchImpl, calls };
+}
+
+const repo = RepoRef.of('ahmedshaban-blip', 'todo-tasks', 'main');
+
+test('resolves the branch, then pulls that exact commit', async () => {
+  const { fetchImpl, calls } = stub();
+  const snapshot = await new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl })
+    .fetchSnapshot(repo);
+  assert.equal(snapshot.commit, sha);
+  assert.equal(snapshot.defaultBranch, 'main');
+  assert.deepEqual([...snapshot.archive], [...archive]);
+  assert.ok(calls[1]?.url.endsWith(`/tar.gz/${sha}`));
+  assert.equal(calls[0]?.authorization, undefined, 'no token sent when none was given');
+});
+
+test('a token rides along on every request and never in the url', async () => {
+  const { fetchImpl, calls } = stub();
+  await new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl })
+    .fetchSnapshot(repo, { token: 'ghp_secret' });
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.equal(call.authorization, 'Bearer ghp_secret');
+    assert.equal(call.url.includes('ghp_secret'), false);
+  }
+});
+
+test('401 without a token asks for one, with a token says it was rejected', async () => {
+  const anonymous = stub(401);
+  await assert.rejects(
+    () => new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl: anonymous.fetchImpl }).fetchSnapshot(repo),
+    (error: unknown) => error instanceof RepoAccessError && error.status === 401 && error.message.includes('private'),
+  );
+  const signed = stub(401);
+  await assert.rejects(
+    () => new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl: signed.fetchImpl }).fetchSnapshot(repo, { token: 'bad' }),
+    (error: unknown) => error instanceof RepoAccessError && error.message.includes('rejected the token'),
+  );
+});
+
+test('404 reads as repository or branch not found', async () => {
+  const { fetchImpl } = stub(404);
+  await assert.rejects(
+    () => new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl }).fetchSnapshot(repo),
+    (error: unknown) => error instanceof RepoAccessError && error.message.includes('not found'),
+  );
+});
+
+test('a branch that is not advertised fails before the tarball call', async () => {
+  const { fetchImpl, calls } = stub();
+  await assert.rejects(
+    () => new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl })
+      .fetchSnapshot(RepoRef.of('ahmedshaban-blip', 'todo-tasks', 'nope')),
+    (error: unknown) => error instanceof RepoAccessError && error.message.includes('does not exist'),
+  );
+  assert.equal(calls.length, 1);
+});

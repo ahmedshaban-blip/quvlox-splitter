@@ -1,0 +1,79 @@
+:root {
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 14px;
+  --grad: linear-gradient(135deg, #0f4c5c 0%, #16a37f 100%);
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --ui: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --display: 'Space Grotesk', system-ui, sans-serif;
+}
+
+[data-theme='light'] {
+  --background: #f8fafc;
+  --surface: #e6f4f1;
+  --surface-subtle: #ffffff;
+  --surface-elevated: #ffffff;
+  --scrim: #08121766;
+  --primary: #0f4c5c;
+  --primary-hover: #0b3945;
+  --on-primary: #ffffff;
+  --accent: #e85d3f;
+  --accent-hover: #d1492b;
+  --on-accent: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --border-subtle: #d1e5e0;
+  --success: #15803d;
+  --success-subtle: #dcfce7;
+  --warning: #b45309;
+  --warning-subtle: #fef3c7;
+  --error: #b91c1c;
+  --error-subtle: #fee2e2;
+  --info: #0f4c5c;
+  --info-subtle: #e0f2fe;
+  --disabled-bg: #e2e8f0;
+  --disabled-text: #94a3b8;
+  --focus-ring: #16a37f;
+  --chart-1: #0f4c5c;
+  --chart-2: #e85d3f;
+  --hero-ink: #ffffff;
+  --hero-ink-2: rgba(255, 255, 255, 0.72);
+  --hero-line: rgba(255, 255, 255, 0.34);
+  --hero-fill: rgba(255, 255, 255, 0.1);
+  --track: #ffffff;
+}
+
+[data-theme='dark'] {
+  --background: #081217;
+  --surface: #0f1e26;
+  --surface-subtle: #142630;
+  --surface-elevated: #1a313d;
+  --scrim: #020608b3;
+  --primary: #16a37f;
+  --primary-hover: #1ed1a3;
+  --on-primary: #081217;
+  --accent: #f07156;
+  --accent-hover: #ff856b;
+  --on-accent: #081217;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --border-subtle: #1e3540;
+  --success: #22c55e;
+  --success-subtle: #143326;
+  --warning: #f59e0b;
+  --warning-subtle: #332512;
+  --error: #ef4444;
+  --error-subtle: #36171c;
+  --info: #38bdf8;
+  --info-subtle: #122b3b;
+  --disabled-bg: #16252d;
+  --disabled-text: #475569;
+  --focus-ring: #22d3ee;
+  --chart-1: #16a37f;
+  --chart-2: #f07156;
+  --hero-ink: #f1f5f9;
+  --hero-ink-2: rgba(241, 245, 249, 0.7);
+  --hero-line: rgba(241, 245, 249, 0.28);
+  --hero-fill: rgba(241, 245, 249, 0.09);
+  --track: #142630;
+}

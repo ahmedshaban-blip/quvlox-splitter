@@ -1,0 +1,80 @@
+.field { margin-bottom: 12px; }
+.field > label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 7px;
+}
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-s);
+}
+.input svg { flex: none; color: var(--text-secondary); }
+.input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+.input input::placeholder { color: var(--text-secondary); }
+.input .unit {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  padding-left: 10px;
+  border-left: 1px solid var(--border-subtle);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--success);
+  background: var(--success-subtle);
+  border-radius: 3px;
+  padding: 3px 7px;
+  white-space: nowrap;
+}
+.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
+.box { width: 15px; height: 15px; border: 1px solid var(--text-secondary); border-radius: 3px; display: inline-block; position: relative; }
+.box.on { background: var(--primary); border-color: var(--primary); }
+.box.on::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 5px;
+  height: 9px;
+  border-right: 1.6px solid var(--on-primary);
+  border-bottom: 1.6px solid var(--on-primary);
+  transform: rotate(40deg);
+}
+.error-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-s);
+  background: var(--error-subtle);
+  color: var(--error);
+  font-size: 12.5px;
+}

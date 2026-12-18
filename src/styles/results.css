@@ -1,0 +1,61 @@
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+thead th {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  font-weight: 400;
+  text-align: left;
+  padding: 0 0 8px;
+}
+thead th.size, thead th.tok, thead th.act { text-align: right; }
+tbody td { padding: 6px 0; border-top: 1px solid var(--border-subtle); font-size: 12.5px; vertical-align: middle; }
+tbody td.num { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+tbody td.part { font-family: var(--mono); font-size: 12px; font-weight: 500; }
+tbody td.files { color: var(--text-secondary); }
+tbody td.path {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 24px;
+}
+tbody td.act { text-align: right; }
+.dl {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--primary);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dl:hover { color: var(--primary-hover); }
+.sizebar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.sizebar .track {
+  display: block;
+  width: 84px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+.sizebar .track u { display: block; height: 100%; background: var(--grad); }
+.sizebar b { font-family: var(--mono); font-size: 12px; font-weight: 500; width: 58px; text-align: right; }
+
+.presence { display: flex; align-items: center; gap: 10px; background: var(--success-subtle); border-radius: var(--r-s); padding: 11px 12px; margin-bottom: 8px; }
+.presence.failed { background: var(--error-subtle); }
+.presence .txt { font-size: 12px; font-weight: 600; color: var(--success); }
+.presence.failed .txt { color: var(--error); }
+.presence .n { font-family: var(--mono); font-size: 10.5px; color: var(--text-secondary); margin-left: auto; }
+.hash { font-family: var(--mono); font-size: 10.5px; color: var(--text-secondary); word-break: break-all; line-height: 1.6; }
+.hash.row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.problems { margin-top: 10px; font-family: var(--mono); font-size: 10.5px; color: var(--error); line-height: 1.6; }
