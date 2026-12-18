@@ -32,6 +32,18 @@ export function describeStatus(status: number, hasToken: boolean): string {
   return `GitHub returned ${status}. Try again, and check the URL if it keeps failing.`;
 }
 
+/**
+ * Git endpoints (github.com/.../info/refs and codeload) want HTTP Basic, not Bearer.
+ * Measured: codeload answers a public repo 200 anonymously, 404 with a bogus Bearer,
+ * and 200 with a bogus Basic, so Basic is the scheme it understands.
+ */
+export function gitAuthHeader(token: string): string {
+  const encoded = typeof btoa === 'function'
+    ? btoa(`x-access-token:${token}`)
+    : Buffer.from(`x-access-token:${token}`, 'utf8').toString('base64');
+  return `Basic ${encoded}`;
+}
+
 /** "Bearer <token>", trimmed; an empty or whitespace value counts as no token. */
 export function bearerToken(headerValue: string | null): string | undefined {
   const raw = (headerValue ?? '').replace(/^Bearer\s+/i, '').trim();

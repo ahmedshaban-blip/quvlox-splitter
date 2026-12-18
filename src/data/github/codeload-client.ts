@@ -1,5 +1,5 @@
 import type { RepoRef } from '../../domain/values/repo-ref.ts';
-import { describeStatus, RepoAccessError } from './http-errors.ts';
+import { describeStatus, gitAuthHeader, RepoAccessError } from './http-errors.ts';
 
 export interface GitHubEndpoints {
   readonly web: string;
@@ -15,7 +15,7 @@ export const PUBLIC_GITHUB: GitHubEndpoints = {
 function authHeaders(token?: string): Record<string, string> {
   const headers: Record<string, string> = { 'User-Agent': 'quvlox-splitter' };
   const trimmed = (token ?? '').trim();
-  if (trimmed !== '') headers.Authorization = `Bearer ${trimmed}`;
+  if (trimmed !== '') headers.Authorization = gitAuthHeader(trimmed);
   return headers;
 }
 

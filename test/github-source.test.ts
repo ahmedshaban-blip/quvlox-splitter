@@ -46,15 +46,41 @@ test('resolves the branch, then pulls that exact commit', async () => {
   assert.equal(calls[0]?.authorization, undefined, 'no token sent when none was given');
 });
 
-test('a token rides along on every request and never in the url', async () => {
+test('a token rides along on every request as Basic, never in the url', async () => {
   const { fetchImpl, calls } = stub();
   await new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl })
     .fetchSnapshot(repo, { token: 'ghp_secret' });
   assert.equal(calls.length, 2);
+  const expected = `Basic ${Buffer.from('x-access-token:ghp_secret', 'utf8').toString('base64')}`;
   for (const call of calls) {
-    assert.equal(call.authorization, 'Bearer ghp_secret');
+    assert.equal(call.authorization, expected);
     assert.equal(call.url.includes('ghp_secret'), false);
   }
+});
+
+test('a token that cannot read a public repo falls back to anonymous', async () => {
+  const calls: string[] = [];
+  const fetchImpl = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    calls.push(url);
+    const isFirst = calls.length === 1;
+    if (isFirst) return new Response('bad credentials', { status: 401 });
+    if (url.includes('info/refs')) return new Response(advertisement, { status: 200 });
+    return new Response(archive, { status: 200 });
+  }) as typeof fetch;
+  const snapshot = await new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl })
+    .fetchSnapshot(repo, { token: 'ghp_stale' });
+  assert.equal(snapshot.commit, sha);
+  assert.equal(calls.length, 3, 'one failed attempt, then anonymous refs and tarball');
+});
+
+test('a private repo with a bad token reports the token error, not a silent retry', async () => {
+  const fetchImpl = (async () => new Response('nope', { status: 404 })) as typeof fetch;
+  await assert.rejects(
+    () => new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl })
+      .fetchSnapshot(repo, { token: 'ghp_bad' }),
+    (error: unknown) => error instanceof RepoAccessError && /selects this repository/.test(error.message),
+  );
 });
 
 test('401 without a token asks for one, with a token says it was rejected', async () => {

@@ -2,6 +2,7 @@ import { fetchRefAdvertisement, PUBLIC_GITHUB } from '../data/github/codeload-cl
 import { streamTarball } from '../data/github/codeload-stream.ts';
 import { bearerToken, RepoAccessError } from '../data/github/http-errors.ts';
 import { parseRefAdvertisement, resolveRef } from '../data/github/ref-resolver.ts';
+import { withTokenFallback } from '../data/github/token-fallback.ts';
 import { resolveBranchCandidates } from '../domain/services/branch-resolver.ts';
 import { RepoRef } from '../domain/values/repo-ref.ts';
 
@@ -44,7 +45,7 @@ async function handleRefs(request: Request, env: WorkerEnv): Promise<Response> {
     return new Response(JSON.stringify({ error: (error as Error).message }), { status: 400, headers });
   }
   try {
-    const advertisement = await fetchRefAdvertisement(ref, PUBLIC_GITHUB, token);
+    const advertisement = await withTokenFallback(token, (use) => fetchRefAdvertisement(ref, PUBLIC_GITHUB, use));
     const refs = parseRefAdvertisement(advertisement);
     const names = new Set<string>();
     for (const name of refs.refs.keys()) {
@@ -80,12 +81,12 @@ async function handleFetch(request: Request, env: WorkerEnv): Promise<Response> 
   }
 
   try {
-    const advertisement = await fetchRefAdvertisement(ref, PUBLIC_GITHUB, token);
+    const advertisement = await withTokenFallback(token, (use) => fetchRefAdvertisement(ref, PUBLIC_GITHUB, use));
     const refs = parseRefAdvertisement(advertisement);
     const commit = resolveRef(refs, ref.branch);
     if (!commit) return fail(`Branch "${ref.branch}" does not exist on ${ref.slug}.`, 404, headers);
 
-    const upstream = await streamTarball(ref, commit, PUBLIC_GITHUB, token);
+    const upstream = await withTokenFallback(token, (use) => streamTarball(ref, commit, PUBLIC_GITHUB, use));
     const length = Number(upstream.headers.get('Content-Length') ?? '0');
     if (length > MAX_TARBALL_BYTES) {
       return fail('That repository is larger than the 200 MB limit.', 413, headers);
