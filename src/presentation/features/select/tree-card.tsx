@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { TreeNode } from '../../../domain/entities/file-tree.ts';
 import { allDirectories, buildTree, flattenTree } from '../../../domain/services/file-tree.ts';
+import { filterFiles, normaliseQuery } from '../../../domain/services/path-search.ts';
 import type { FilterId } from '../../../domain/services/selection-filters.ts';
 import { Icon } from '../../components/icon.tsx';
 import type { SelectState } from '../../state/split-state.ts';
@@ -20,13 +21,10 @@ export function TreeCard({ state, onFilter, onNode, onAll, onNone, onRun, onMerg
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(allDirectories(state.tree)));
   const [query, setQuery] = useState('');
-  const trimmed = query.trim().toLowerCase();
-
-  const tree = useMemo(
-    () => (trimmed === '' ? state.tree : buildTree(state.files.filter((file) => file.path.toLowerCase().includes(trimmed)))),
-    [trimmed, state.files, state.tree],
-  );
-  const expanded = trimmed === '' ? open : new Set(allDirectories(tree));
+  const searching = normaliseQuery(query) !== '';
+  const matched = useMemo(() => filterFiles(state.files, query), [query, state.files]);
+  const tree = useMemo(() => (searching ? buildTree(matched) : state.tree), [searching, matched, state.tree]);
+  const expanded = useMemo(() => (searching ? new Set(allDirectories(tree)) : open), [searching, tree, open]);
   const rows = useMemo(() => flattenTree(tree, expanded), [tree, expanded]);
 
   const toggleOpen = (path: string): void => {
@@ -50,6 +48,7 @@ export function TreeCard({ state, onFilter, onNode, onAll, onNone, onRun, onMerg
       <TreeToolbar
         filters={state.selection.filters}
         query={query}
+        matches={matched.length}
         onFilter={onFilter}
         onQuery={setQuery}
         onAll={onAll}
@@ -70,7 +69,11 @@ export function TreeCard({ state, onFilter, onNode, onAll, onNone, onRun, onMerg
             onDownload={state.mode === 'zip' ? onDownloadFile : undefined}
           />
         ))}
-        {rows.length === 0 ? <p className="hint" style={{ padding: '10px 10px 12px' }}>No path matches {query.trim()}.</p> : null}
+        {rows.length === 0 ? (
+          <p className="hint" style={{ padding: '10px 10px 12px' }}>
+            Nothing matches {query.trim()}. Clear the box to see the whole tree again.
+          </p>
+        ) : null}
       </div>
 
       <div className="tree-note">

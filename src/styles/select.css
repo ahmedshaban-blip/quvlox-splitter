@@ -75,6 +75,16 @@
 .tsearch input::placeholder {
   color: var(--text-secondary);
 }
+.tcount {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-subtle);
+}
 .tlink {
   font-family: var(--mono);
   font-size: 9.5px;
@@ -305,14 +315,29 @@
 @media (max-width: 780px) {
   .tree-tools {
     padding: 10px 16px;
-    overflow-x: auto;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    gap: 8px;
+    overflow: visible;
   }
-  .tree-tools::-webkit-scrollbar {
-    display: none;
-  }
+  /* The find box gets its own full-width row above the filters. */
   .tsearch {
-    display: none;
+    order: -1;
+    width: 100%;
+    margin-left: 0;
+    height: 44px;
+    padding: 0 12px;
+  }
+  .tsearch input {
+    font-size: 13px;
+  }
+  .fbtn {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+  .tlink {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
   }
   .tree {
     padding: 4px 6px 6px;
@@ -501,5 +526,34 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
+  }
+}
+
+/* Phone: keep the tree high on the screen, the find box still first. */
+@media (max-width: 780px) {
+  .output-hint {
+    display: none;
+  }
+  .mode-switch {
+    flex-wrap: nowrap;
+  }
+  .mode-switch button {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 8.5px;
+    letter-spacing: 0.04em;
+    padding: 10px 4px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .res-head .res-actions {
+    justify-content: flex-end;
+  }
+  .res-head .res-actions .btn {
+    width: auto;
+    min-width: 0;
+    height: 40px;
+    padding: 0 14px;
+    font-size: 12px;
   }
 }

@@ -1,8 +1,10 @@
 import { FILTERS, type FilterId } from '../../../domain/services/selection-filters.ts';
 
-export function TreeToolbar({ filters, query, onFilter, onQuery, onAll, onNone }: {
+export function TreeToolbar({ filters, query, matches, onFilter, onQuery, onAll, onNone }: {
   filters: readonly FilterId[];
   query: string;
+  /** Files the query matches, so the effect is visible without scrolling. */
+  matches: number;
   onFilter: (id: FilterId) => void;
   onQuery: (value: string) => void;
   onAll: () => void;
@@ -29,10 +31,15 @@ export function TreeToolbar({ filters, query, onFilter, onQuery, onAll, onNone }
         <input
           value={query}
           onChange={(event) => onQuery(event.target.value)}
-          placeholder="Filter paths&hellip;"
+          placeholder="Find a file or path&hellip;"
           aria-label="Filter paths"
           spellCheck={false}
         />
+        {query.trim() === '' ? null : (
+          <span className="tcount" aria-live="polite">
+            {matches} {matches === 1 ? 'match' : 'matches'}
+          </span>
+        )}
       </div>
       <button type="button" className="tlink" onClick={onAll}>
         All
