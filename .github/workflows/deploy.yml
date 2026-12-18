@@ -24,8 +24,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TOKEN_UNDERSCORE: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TOKEN_PLAIN: ${{ secrets.CLOUDFLAREAPITOKEN }}
+      ACCOUNT_UNDERSCORE: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      ACCOUNT_PLAIN: ${{ secrets.CLOUDFLAREACCOUNTID }}
     steps:
       - uses: actions/checkout@v4
 
@@ -34,13 +36,23 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Check the two secrets exist
+      # GitHub secret names are case-insensitive and strip nothing, so accept both spellings.
+      - name: Find the Cloudflare credentials
         run: |
-          missing=""
-          [ -z "${CLOUDFLARE_API_TOKEN}" ] && missing="$missing CLOUDFLARE_API_TOKEN"
-          [ -z "${CLOUDFLARE_ACCOUNT_ID}" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID"
-          if [ -n "$missing" ]; then
-            echo "::error::Missing repository secret(s):$missing. Add them in Settings -> Secrets and variables -> Actions, then re-run this workflow."
+          if [ -n "${TOKEN_UNDERSCORE}" ]; then
+            echo "CLOUDFLARE_API_TOKEN=${TOKEN_UNDERSCORE}" >> "$GITHUB_ENV"; echo "token: found in CLOUDFLARE_API_TOKEN"
+          elif [ -n "${TOKEN_PLAIN}" ]; then
+            echo "CLOUDFLARE_API_TOKEN=${TOKEN_PLAIN}" >> "$GITHUB_ENV"; echo "token: found in CLOUDFLAREAPITOKEN"
+          else
+            echo "::error::No API token secret. Add one named CLOUDFLARE_API_TOKEN (or CLOUDFLAREAPITOKEN) in Settings -> Secrets and variables -> Actions, then re-run."
+            exit 1
+          fi
+          if [ -n "${ACCOUNT_UNDERSCORE}" ]; then
+            echo "CLOUDFLARE_ACCOUNT_ID=${ACCOUNT_UNDERSCORE}" >> "$GITHUB_ENV"; echo "account: found in CLOUDFLARE_ACCOUNT_ID"
+          elif [ -n "${ACCOUNT_PLAIN}" ]; then
+            echo "CLOUDFLARE_ACCOUNT_ID=${ACCOUNT_PLAIN}" >> "$GITHUB_ENV"; echo "account: found in CLOUDFLAREACCOUNTID"
+          else
+            echo "::error::No account id secret. Add one named CLOUDFLARE_ACCOUNT_ID (or CLOUDFLAREACCOUNTID) in Settings -> Secrets and variables -> Actions, then re-run."
             exit 1
           fi
 
