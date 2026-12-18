@@ -16,7 +16,7 @@ export function ProgressScreen({ progress, log, elapsedMs, chunkLabel, onCancel 
     <>
       <div className="res-head">
         <div>
-          <div className="corner kicker-dark">02 — Run · in progress</div>
+          <div className="corner kicker-dark">03 — Run · in progress</div>
           <h2>{headline}</h2>
           <div className="sub">
             {progress.textFiles ?? 0} text files · {timeLabel(elapsedMs)} elapsed · chunk {chunkLabel}

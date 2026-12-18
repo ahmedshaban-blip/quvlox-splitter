@@ -1,6 +1,7 @@
 import type { PartSummary, Verification } from '../entities/records.ts';
 import type { RunMeta } from '../entities/run-meta.ts';
 import { humanSize } from './human-size.ts';
+import type { ChoiceExclusion } from './manifest-json.ts';
 
 export interface SummaryInput {
   readonly meta: RunMeta;
@@ -13,6 +14,7 @@ export interface SummaryInput {
   readonly verification: Verification;
   readonly crlfFiles: number;
   readonly splitFiles: number;
+  readonly excludedByChoice?: ChoiceExclusion;
 }
 
 export function buildBinaryList(binary: readonly { readonly path: string; readonly bytes: number }[]): string {
@@ -39,6 +41,11 @@ export function buildSummary(input: SummaryInput): string {
     `lib-only parts: ${input.libParts.length}`,
     `verification: ${input.verification.ok ? 'PASS' : 'FAIL'}`,
   ];
+  if (input.excludedByChoice) {
+    lines.push(
+      `excluded by choice: ${input.excludedByChoice.files} files (${humanSize(input.excludedByChoice.bytes)})`,
+    );
+  }
   if (input.crlfFiles > 0) lines.push(`files with CRLF line endings normalised to LF: ${input.crlfFiles}`);
   if (input.splitFiles > 0) lines.push(`files split across parts: ${input.splitFiles} (see manifest.md)`);
   for (const stats of input.verification.sets) {

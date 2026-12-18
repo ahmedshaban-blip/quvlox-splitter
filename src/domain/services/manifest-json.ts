@@ -2,6 +2,16 @@ import type { FileInfo } from '../entities/source-file.ts';
 import type { PartRecord, PartSummary, Verification } from '../entities/records.ts';
 import type { RunMeta } from '../entities/run-meta.ts';
 
+/** Files he left out on purpose, so a model reading the parts knows what is missing. */
+export interface ChoiceExclusion {
+  readonly files: number;
+  readonly bytes: number;
+  readonly paths: readonly string[];
+}
+
+/** Above this many files only the count and size are written, not the list. */
+export const SMALL_EXCLUSION = 40;
+
 export interface ManifestInput {
   readonly meta: RunMeta;
   readonly records: readonly PartRecord[];
@@ -13,6 +23,7 @@ export interface ManifestInput {
   readonly verifySets: readonly { readonly label: string; readonly paths: readonly string[] }[];
   readonly tool: string;
   readonly generatedAt: string;
+  readonly excludedByChoice?: ChoiceExclusion;
 }
 
 /** The manifest object, in the script's key order, ready for JSON.stringify. */
@@ -34,6 +45,7 @@ export function buildManifest(input: ManifestInput): unknown {
       content_bytes: input.fileInfo.reduce((sum, info) => sum + info.bytes, 0),
       files_with_crlf_normalised: input.fileInfo.filter((info) => info.crlf).length,
     },
+    ...(input.excludedByChoice ? { excluded_by_choice: choiceRecord(input.excludedByChoice) } : {}),
     parts: input.parts.map((part) => ({
       part: part.part,
       file: part.file,
@@ -67,6 +79,14 @@ export function buildManifest(input: ManifestInput): unknown {
       sets: input.verification.sets,
     },
     verify_sets: input.verifySets.map((set) => ({ label: set.label, paths: [...set.paths] })),
+  };
+}
+
+function choiceRecord(excluded: ChoiceExclusion): unknown {
+  return {
+    files: excluded.files,
+    bytes: excluded.bytes,
+    ...(excluded.paths.length <= SMALL_EXCLUSION ? { paths: [...excluded.paths] } : {}),
   };
 }
 

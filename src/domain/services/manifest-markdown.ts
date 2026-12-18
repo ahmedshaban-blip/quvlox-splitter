@@ -2,6 +2,7 @@ import type { FileInfo } from '../entities/source-file.ts';
 import type { PartRecord, PartSummary, Verification } from '../entities/records.ts';
 import type { RunMeta } from '../entities/run-meta.ts';
 import { humanSize } from './human-size.ts';
+import { SMALL_EXCLUSION, type ChoiceExclusion } from './manifest-json.ts';
 
 export interface MarkdownInput {
   readonly meta: RunMeta;
@@ -11,6 +12,7 @@ export interface MarkdownInput {
   readonly skipped: readonly { readonly path: string; readonly reason: string }[];
   readonly fileInfo: readonly FileInfo[];
   readonly verification: Verification;
+  readonly excludedByChoice?: ChoiceExclusion;
 }
 
 function partLabel(set: string): string {
@@ -67,6 +69,21 @@ export function buildManifestMarkdown(input: MarkdownInput): string {
       const recs = (byKey.get(key) ?? []).sort((a, b) => a.part - b.part || a.offset - b.offset);
       const where = recs.map((rec) => `part ${rec.part} (${rec.split})`).join(', ');
       lines.push(`- ${(key.split('\u0000') as string[])[1]} [${partLabel((key.split('\u0000') as string[])[0] as string)}]: ${where}`);
+    }
+  }
+  if (input.excludedByChoice) {
+    const { files, bytes, paths } = input.excludedByChoice;
+    lines.push(
+      '',
+      '## Excluded by your choice',
+      '',
+      `${files} files (${humanSize(bytes)}) were left out before splitting, so this project is`,
+      'bigger than the files in these parts.',
+    );
+    if (paths.length <= SMALL_EXCLUSION) {
+      for (const path of paths) lines.push(`- ${path}`);
+    } else {
+      lines.push('', `The list is long, so only the count and size are recorded here.`);
     }
   }
   if (input.binary.length > 0) {

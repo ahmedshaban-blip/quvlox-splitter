@@ -5,7 +5,7 @@ export function ResultsHeader({ parts, files, sub, zipLabel, onDownloadAll }: { 
   return (
     <div className="res-head">
       <div>
-        <div className="corner kicker-dark">03 — Results · finished</div>
+        <div className="corner kicker-dark">04 — Results · finished</div>
         <h2>{parts} parts, {files} files.</h2>
         <div className="sub">{sub}</div>
       </div>

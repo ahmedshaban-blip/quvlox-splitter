@@ -2,7 +2,7 @@ import type { FileInfo } from '../entities/source-file.ts';
 import type { RunMeta } from '../entities/run-meta.ts';
 import type { PartRecord, PartSummary, Verification } from '../entities/records.ts';
 import { buildBinaryList, buildSummary } from './run-text-files.ts';
-import { buildManifest, stamp } from './manifest-json.ts';
+import { buildManifest, stamp, type ChoiceExclusion } from './manifest-json.ts';
 import { buildManifestMarkdown } from './manifest-markdown.ts';
 
 export interface RunFilesInput {
@@ -18,6 +18,7 @@ export interface RunFilesInput {
   readonly verifySets: readonly { readonly label: string; readonly paths: readonly string[] }[];
   readonly included: readonly string[];
   readonly chars: number;
+  readonly excludedByChoice?: ChoiceExclusion;
   readonly now: Date;
 }
 
@@ -34,6 +35,7 @@ export function buildRunFiles(input: RunFilesInput): Map<string, string> {
     verifySets: input.verifySets,
     tool: 'quvlox-splitter 2.0',
     generatedAt: stamp(input.now),
+    excludedByChoice: input.excludedByChoice,
   });
 
   const files = new Map<string, string>();
@@ -47,6 +49,7 @@ export function buildRunFiles(input: RunFilesInput): Map<string, string> {
     skipped: input.skipped,
     fileInfo: input.fileInfo,
     verification: input.verification,
+    excludedByChoice: input.excludedByChoice,
   }));
   files.set('summary.txt', buildSummary({
     meta: input.meta,
@@ -59,6 +62,7 @@ export function buildRunFiles(input: RunFilesInput): Map<string, string> {
     verification: input.verification,
     crlfFiles: input.fileInfo.filter((info) => info.crlf).length,
     splitFiles: new Set(input.records.filter((record) => record.split).map((record) => record.path)).size,
+    excludedByChoice: input.excludedByChoice,
   }));
   return files;
 }

@@ -7,7 +7,7 @@ export function FormFooter({ running, onSubmit }: { running: boolean; onSubmit: 
       <span className="check"><span className="box on" />Respect .gitignore</span>
       <span className="check"><span className="box on" />Keep line endings</span>
       <Button onClick={onSubmit} disabled={running}>
-        Split repository <Icon name="arrow" size={13} />
+        Fetch repository <Icon name="arrow" size={13} />
       </Button>
     </div>
   );

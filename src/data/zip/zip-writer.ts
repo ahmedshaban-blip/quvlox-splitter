@@ -2,7 +2,9 @@ import { crc32 } from './crc32.ts';
 
 export interface ZipEntry {
   readonly name: string;
-  readonly text: string;
+  readonly text?: string;
+  /** Used as it is when present, so a copied file keeps its exact bytes. */
+  readonly bytes?: Uint8Array;
 }
 
 const encoder = new TextEncoder();
@@ -44,7 +46,7 @@ export async function createZip(entries: readonly ZipEntry[]): Promise<Uint8Arra
 
   for (const entry of entries) {
     const name = encoder.encode(entry.name);
-    const raw = encoder.encode(entry.text);
+    const raw = entry.bytes ?? encoder.encode(entry.text ?? '');
     const packed = await deflate(raw);
     const body = packed ?? raw;
     const method = packed ? 8 : 0;
