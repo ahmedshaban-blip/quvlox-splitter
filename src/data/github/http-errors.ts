@@ -8,10 +8,32 @@ export class RepoAccessError extends Error {
   }
 }
 
+/**
+ * GitHub answers 404 for a private repository the token cannot see, so the
+ * message has to name the fix rather than repeat the status code.
+ */
 export function describeStatus(status: number, hasToken: boolean): string {
-  if (status === 404) return 'Repository or branch not found. Check the URL and branch name.';
-  if (status === 401) return hasToken ? 'GitHub rejected the token.' : 'This repository is private. Add a token.';
-  if (status === 403) return hasToken ? 'GitHub refused the request for this token.' : 'GitHub refused the request.';
+  if (status === 401) {
+    return hasToken
+      ? 'GitHub did not accept the token. It may be expired or revoked: create a new one and paste it here.'
+      : 'This repository is private. Add a token to read it.';
+  }
+  if (status === 403) {
+    return hasToken
+      ? 'The token works but cannot read this repository. Give it Contents: Read-only and select this repository (fine-grained), or the repo scope (classic).'
+      : 'GitHub refused the request. If the repository is private, add a token.';
+  }
+  if (status === 404) {
+    return hasToken
+      ? 'GitHub will not show this repository to your token. Check that the token selects this repository with Contents: Read-only, and that the URL and branch are right.'
+      : 'Repository or branch not found. Check the URL and branch name; a private repository needs a token.';
+  }
   if (status === 429) return 'GitHub is rate limiting. Try again in a minute.';
-  return `GitHub returned ${status}.`;
+  return `GitHub returned ${status}. Try again, and check the URL if it keeps failing.`;
+}
+
+/** "Bearer <token>", trimmed; an empty or whitespace value counts as no token. */
+export function bearerToken(headerValue: string | null): string | undefined {
+  const raw = (headerValue ?? '').replace(/^Bearer\s+/i, '').trim();
+  return raw === '' ? undefined : raw;
 }

@@ -10,7 +10,8 @@ export async function resolveLinkBranch(
   token?: string,
 ): Promise<BranchMatch | null> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const trimmed = (token ?? '').trim();
+  if (trimmed !== '') headers.Authorization = `Bearer ${trimmed}`;
   const response = await fetch(`${baseUrl.replace(/\/$/, '')}/api/refs`, {
     method: 'POST',
     headers,

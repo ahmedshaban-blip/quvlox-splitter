@@ -14,7 +14,8 @@ export const PUBLIC_GITHUB: GitHubEndpoints = {
 
 function authHeaders(token?: string): Record<string, string> {
   const headers: Record<string, string> = { 'User-Agent': 'quvlox-splitter' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const trimmed = (token ?? '').trim();
+  if (trimmed !== '') headers.Authorization = `Bearer ${trimmed}`;
   return headers;
 }
 

@@ -1,6 +1,6 @@
 import { fetchRefAdvertisement, PUBLIC_GITHUB } from '../data/github/codeload-client.ts';
 import { streamTarball } from '../data/github/codeload-stream.ts';
-import { RepoAccessError } from '../data/github/http-errors.ts';
+import { bearerToken, RepoAccessError } from '../data/github/http-errors.ts';
 import { parseRefAdvertisement, resolveRef } from '../data/github/ref-resolver.ts';
 import { resolveBranchCandidates } from '../domain/services/branch-resolver.ts';
 import { RepoRef } from '../domain/values/repo-ref.ts';
@@ -30,7 +30,7 @@ function fail(message: string, status: number, headers: Record<string, string>):
 /** Which of the candidates from a /tree/ link is a real ref, if any. */
 async function handleRefs(request: Request, env: WorkerEnv): Promise<Response> {
   const headers = { ...cors(env, request), 'Content-Type': 'application/json' };
-  const token = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '') || undefined;
+  const token = bearerToken(request.headers.get('Authorization'));
   let body: { owner?: string; name?: string; candidates?: string[]; remainder?: string | null };
   try {
     body = (await request.json()) as typeof body;
@@ -63,7 +63,7 @@ async function handleRefs(request: Request, env: WorkerEnv): Promise<Response> {
 
 async function handleFetch(request: Request, env: WorkerEnv): Promise<Response> {
   const headers = cors(env, request);
-  const token = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '') || undefined;
+  const token = bearerToken(request.headers.get('Authorization'));
 
   let body: { owner?: string; name?: string; branch?: string };
   try {

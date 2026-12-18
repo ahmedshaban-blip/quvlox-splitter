@@ -10,7 +10,8 @@ export async function streamTarball(
   token?: string,
 ): Promise<Response> {
   const headers: Record<string, string> = { 'User-Agent': 'quvlox-splitter' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const trimmed = (token ?? '').trim();
+  if (trimmed !== '') headers.Authorization = `Bearer ${trimmed}`;
   const url = `${endpoints.codeload}/${ref.owner}/${ref.name}/tar.gz/${commit}`;
   const upstream = await fetch(url, { headers });
   if (!upstream.ok || !upstream.body) {

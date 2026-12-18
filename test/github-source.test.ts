@@ -66,16 +66,40 @@ test('401 without a token asks for one, with a token says it was rejected', asyn
   const signed = stub(401);
   await assert.rejects(
     () => new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl: signed.fetchImpl }).fetchSnapshot(repo, { token: 'bad' }),
-    (error: unknown) => error instanceof RepoAccessError && error.message.includes('rejected the token'),
+    (error: unknown) => error instanceof RepoAccessError && error.message.includes('did not accept the token'),
   );
 });
 
-test('404 reads as repository or branch not found', async () => {
+test('404 with a token reads as GitHub hiding the repo, with the fix', async () => {
+  const { fetchImpl } = stub(404);
+  await assert.rejects(
+    () => new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl }).fetchSnapshot(repo, { token: 'ghp_x' }),
+    (error: unknown) => error instanceof RepoAccessError && /selects this repository/.test(error.message),
+  );
+});
+
+test('404 without a token reads as not found plus the private hint', async () => {
   const { fetchImpl } = stub(404);
   await assert.rejects(
     () => new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl }).fetchSnapshot(repo),
-    (error: unknown) => error instanceof RepoAccessError && error.message.includes('not found'),
+    (error: unknown) => error instanceof RepoAccessError && /private repository needs a token/.test(error.message),
   );
+});
+
+test('403 names the scope fix, not just "refused"', async () => {
+  const { fetchImpl } = stub(403);
+  await assert.rejects(
+    () => new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl }).fetchSnapshot(repo, { token: 'ghp_x' }),
+    (error: unknown) => error instanceof RepoAccessError && /Contents: Read-only/.test(error.message),
+  );
+});
+
+test('a whitespace token is not forwarded as a credential', async () => {
+  const { fetchImpl, calls } = stub();
+  await new GitHubRepoSource({ web: 'https://github.com', codeload: 'https://codeload.github.com', fetchImpl })
+    .fetchSnapshot(repo, { token: '   ' });
+  assert.equal(calls[0]?.authorization, undefined);
+  assert.equal(calls[1]?.authorization, undefined);
 });
 
 test('a branch that is not advertised fails before the tarball call', async () => {

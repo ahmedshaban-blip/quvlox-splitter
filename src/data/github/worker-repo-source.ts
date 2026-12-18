@@ -17,7 +17,8 @@ export class WorkerRepoSource implements RepoSource {
 
   async fetchSnapshot(ref: RepoRef, options: FetchOptions = {}): Promise<RepoSnapshot> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (options.token) headers.Authorization = `Bearer ${options.token}`;
+    const token = (options.token ?? '').trim();
+    if (token !== '') headers.Authorization = `Bearer ${token}`;
     const response = await this.fetchImpl(`${this.baseUrl}/api/fetch`, {
       method: 'POST',
       headers,
