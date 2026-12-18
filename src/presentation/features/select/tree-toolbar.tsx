@@ -23,7 +23,7 @@ export function TreeToolbar({ filters, query, matches, onFilter, onQuery, onAll,
           {spec.label}
         </button>
       ))}
-      <div className="tsearch">
+      <label className="tsearch">
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
           <circle cx="5" cy="5" r="3.4" stroke="currentColor" strokeWidth="1.2" />
           <path d="M7.6 7.6 10.5 10.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
@@ -40,7 +40,7 @@ export function TreeToolbar({ filters, query, matches, onFilter, onQuery, onAll,
             {matches} {matches === 1 ? 'match' : 'matches'}
           </span>
         )}
-      </div>
+      </label>
       <button type="button" className="tlink" onClick={onAll}>
         All
       </button>

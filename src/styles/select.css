@@ -63,7 +63,11 @@
   flex: none;
   color: var(--text-secondary);
 }
+.tsearch {
+  cursor: text;
+}
 .tsearch input {
+  height: 100%;
   border: 0;
   background: transparent;
   outline: none;
