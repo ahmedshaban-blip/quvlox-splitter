@@ -15,6 +15,8 @@ export function RepoForm({ form, error, running, onChange, onSubmit }: { form: F
         <RepoUrlField value={form.repoUrl} onChange={(repoUrl) => onChange({ repoUrl })} />
         <BranchChunkFields
           branch={form.branch}
+          fromLink={form.branchSource === 'link'}
+          note={form.branchNote}
           chunkKb={form.chunkKb}
           onBranch={(branch) => onChange({ branch })}
           onChunk={(chunkKb) => onChange({ chunkKb })}

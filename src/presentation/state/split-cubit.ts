@@ -3,6 +3,7 @@ import { WorkerRepoSource } from '../../data/github/worker-repo-source.ts';
 import { createZip } from '../../data/zip/zip-writer.ts';
 import { defaultSplitOptions } from '../../domain/entities/split-options.ts';
 import type { RunProgress } from '../../domain/entities/run-progress.ts';
+import { resolveLinkBranch } from '../../data/github/refs-client.ts';
 import { parseRepoUrl } from '../../domain/services/repo-url-parser.ts';
 import { apiBaseUrl } from '../config/api.ts';
 import { sha256Hex } from '../../domain/services/hashing.ts';
@@ -34,6 +35,7 @@ export class SplitCubit {
   private state: SplitState = initialState();
   private listeners = new Set<Listener>();
   private abort: AbortController | null = null;
+  private linkTimer: ReturnType<typeof setTimeout> | null = null;
   private ticker: ReturnType<typeof setInterval> | null = null;
 
   getState = (): SplitState => this.state;
@@ -50,7 +52,54 @@ export class SplitCubit {
 
   updateForm(patch: Partial<FormState>): void {
     if (this.state.status === 'running') return;
-    this.set({ status: 'idle', form: { ...this.state.form, ...patch }, error: null });
+    const next = { ...this.state.form, ...patch };
+    if (patch.branch !== undefined) {
+      next.branchSource = 'typed';
+      next.branchNote = null;
+    }
+    this.set({ status: 'idle', form: next, error: null });
+    if (patch.repoUrl !== undefined) this.scheduleLinkResolve(next.repoUrl);
+  }
+
+  /** A /tree/ link names a branch only if the repo agrees; check the ladder. */
+  private scheduleLinkResolve(repoUrl: string): void {
+    if (this.linkTimer) clearTimeout(this.linkTimer);
+    this.linkTimer = setTimeout(() => void this.resolveFromLink(repoUrl), 500);
+  }
+
+  private async resolveFromLink(repoUrl: string): Promise<void> {
+    let parsed;
+    try {
+      parsed = parseRepoUrl(repoUrl, '');
+    } catch {
+      return;
+    }
+    if (parsed.branchCandidates.length === 0) return;
+    if (this.state.status !== 'idle') return;
+    const match = await resolveLinkBranch(
+      apiBaseUrl(),
+      parsed.ref.owner,
+      parsed.ref.name,
+      parsed.branchCandidates,
+      parsed.treeRemainder,
+      this.state.form.token.trim() || undefined,
+    );
+    if (this.state.status !== 'idle' || this.state.form.repoUrl !== repoUrl) return;
+    const note = match
+      ? match.subfolder
+        ? `Branch ${match.branch} taken from the link. The folder ${match.subfolder} in the link is ignored for now; the whole repository is split.`
+        : `Branch ${match.branch} taken from the link. You can change it.`
+      : 'That link does not name a branch that exists. Pick one below.';
+    this.set({
+      status: 'idle',
+      form: {
+        ...this.state.form,
+        branch: match ? match.branch : '',
+        branchSource: match ? 'link' : null,
+        branchNote: note,
+      },
+      error: null,
+    });
   }
 
   cancel(): void {

@@ -9,6 +9,9 @@ export interface FormState {
   readonly exclude: string;
   readonly token: string;
   readonly showToken: boolean;
+  /** Where the branch value came from, so the field can say so. */
+  readonly branchSource: 'typed' | 'link' | null;
+  readonly branchNote: string | null;
 }
 
 export interface LogLine {
@@ -46,6 +49,8 @@ export function initialForm(): FormState {
     exclude: '',
     token: '',
     showToken: false,
+    branchSource: null,
+    branchNote: null,
   };
 }
 

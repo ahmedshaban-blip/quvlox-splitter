@@ -4,10 +4,19 @@ const HOSTS = new Set(['github.com', 'www.github.com']);
 
 export interface ParsedRepo {
   readonly ref: RepoRef;
-  readonly branchFromUrl: string | null;
+  /** Longest-first guesses taken from a /tree/ link, before any network check. */
+  readonly branchCandidates: readonly string[];
+  /** The whole path after /tree/, so a subfolder can be reported once a branch matches. */
+  readonly treeRemainder: string | null;
 }
 
-/** Accepts a github url, with or without scheme, plus an optional /tree/<branch>. */
+/** Everything after /tree/, longest candidate first: "a/b/c", "a/b", "a". */
+export function branchCandidatesFrom(remainder: string): string[] {
+  const parts = remainder.split('/').filter((part) => part !== '');
+  return parts.map((_, index) => parts.slice(0, parts.length - index).join('/'));
+}
+
+/** Accepts a github url, with or without scheme, plus an optional /tree/<branch>/<sub path>. */
 export function parseRepoUrl(input: string, branch: string): ParsedRepo {
   const trimmed = input.trim();
   if (trimmed === '') throw new Error('Paste a GitHub repository URL.');
@@ -26,7 +35,8 @@ export function parseRepoUrl(input: string, branch: string): ParsedRepo {
   const owner = parts[0] as string;
   const name = (parts[1] as string).replace(/\.git$/i, '');
   const treeIndex = parts.indexOf('tree');
-  const branchFromUrl = treeIndex > 0 && parts.length > treeIndex + 1 ? parts.slice(treeIndex + 1).join('/') : null;
-  const chosen = branch.trim() !== '' ? branch.trim() : (branchFromUrl ?? 'HEAD');
-  return { ref: RepoRef.of(owner, name, chosen), branchFromUrl };
+  const remainder = treeIndex > 0 && parts.length > treeIndex + 1 ? parts.slice(treeIndex + 1).join('/') : null;
+  const candidates = remainder ? branchCandidatesFrom(remainder) : [];
+  const chosen = branch.trim() !== '' ? branch.trim() : (candidates[0] ?? 'HEAD');
+  return { ref: RepoRef.of(owner, name, chosen), branchCandidates: candidates, treeRemainder: remainder };
 }
