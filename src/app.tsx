@@ -46,6 +46,7 @@ export function App() {
             onNode={(node) => cubit.toggleNode(node)}
             onAll={() => cubit.selectAll()}
             onNone={() => cubit.selectNone()}
+            onSelectPaths={(paths, value) => cubit.selectPaths(paths, value)}
             onChunk={(value) => cubit.setChunk(value)}
             onMode={(mode) => cubit.setMode(mode)}
             onNaming={(naming) => cubit.setNaming(naming)}

@@ -230,6 +230,12 @@ export class SplitCubit {
     this.refresh(withPaths(this.state.selection, paths, !allOn));
   }
 
+  /** Ticks or clears many files in one state update, for a bulk search result. */
+  selectPaths(paths: readonly string[], value: boolean): void {
+    if (this.state.status !== 'selecting' || paths.length === 0) return;
+    this.refresh(withPaths(this.state.selection, paths, value));
+  }
+
   selectAll(): void {
     if (this.state.status !== 'selecting') return;
     this.refresh(everything());
