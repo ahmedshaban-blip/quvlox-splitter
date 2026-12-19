@@ -68,6 +68,20 @@ test('a single query matches what filterFiles returns', () => {
   assert.deepEqual(single, legacy);
 });
 
+test('a name ending in a slash is a folder, not a substring', () => {
+  const tree = [file('A/a.dart'), file('A/nested/deep.dart'), file('lib/a/x.dart'), file('beta/a.dart'), file('README.md')];
+  const result = matchBulk(tree, ['A/']);
+  assert.deepEqual(result.matched.map((entry) => entry.path), ['A/a.dart', 'A/nested/deep.dart', 'lib/a/x.dart']);
+  assert.equal(result.notFound.length, 0);
+});
+
+test('two paths that differ only by case both come back, and count as ambiguous', () => {
+  const tree = [file('A/a.dart'), file('a/a.dart'), file('README.md')];
+  const result = matchBulk(tree, ['A/a.dart']);
+  assert.deepEqual(result.matched.map((entry) => entry.path), ['A/a.dart', 'a/a.dart']);
+  assert.deepEqual(result.ambiguous.map((entry) => [entry.query, entry.paths.length]), [['a/a.dart', 2]]);
+});
+
 test('no queries means nothing matched', () => {
   const result = matchBulk(files, []);
   assert.deepEqual(result.matched, []);

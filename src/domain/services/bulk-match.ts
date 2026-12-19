@@ -17,17 +17,20 @@ export interface BulkMatch {
 
 interface Index {
   readonly files: readonly RepoFile[];
-  readonly byPath: ReadonlyMap<string, RepoFile>;
+  /** Lower-cased path to every file with it, because two paths can differ only by case. */
+  readonly byPath: ReadonlyMap<string, readonly RepoFile[]>;
   readonly byName: ReadonlyMap<string, readonly string[]>;
 }
 
 /** One pass over the files: lower-case path index and a base-name index. */
 function buildIndex(files: readonly RepoFile[]): Index {
-  const byPath = new Map<string, RepoFile>();
+  const byPath = new Map<string, RepoFile[]>();
   const byName = new Map<string, string[]>();
   for (const file of files) {
     const lower = file.path.toLowerCase();
-    byPath.set(lower, file);
+    const samePath = byPath.get(lower);
+    if (samePath) samePath.push(file);
+    else byPath.set(lower, [file]);
     const name = lower.slice(lower.lastIndexOf('/') + 1);
     const known = byName.get(name);
     if (known) known.push(file.path);
@@ -42,7 +45,20 @@ function buildIndex(files: readonly RepoFile[]): Index {
  */
 function resolveOne(query: string, index: Index): string[] {
   const exactPath = index.byPath.get(query);
-  if (exactPath) return [exactPath.path];
+  if (exactPath && exactPath.length > 0) return exactPath.map((file) => file.path);
+
+  // A name ending in "/" is a folder: everything inside a folder with that name, nothing else.
+  if (query.endsWith('/')) {
+    const folder = query.slice(0, -1);
+    if (folder === '') return [];
+    const prefix = `${folder}/`;
+    return index.files
+      .filter((file) => {
+        const path = file.path.toLowerCase();
+        return path.startsWith(prefix) || path.includes(`/${prefix}`);
+      })
+      .map((file) => file.path);
+  }
 
   if (!query.includes('/')) {
     const named = index.byName.get(query);
@@ -77,9 +93,8 @@ export function matchBulk(files: readonly RepoFile[], queries: readonly string[]
     for (const path of paths) seen.add(path);
   }
 
-  const matched = [...seen]
-    .map((path) => index.byPath.get(path.toLowerCase()))
-    .filter((file): file is RepoFile => file !== undefined)
+  const matched = index.files
+    .filter((file) => seen.has(file.path))
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 
   return { matched, perQuery, notFound, ambiguous };
