@@ -43,6 +43,28 @@ Clean architecture, feature based, one component per file, no file over 150 line
 - `src/presentation` — screens, components, the split state machine, formatting.
 - `src/worker` — the Cloudflare Worker entry: one POST, one tarball, no storage.
 
+## Bulk file search
+
+The search box above the project tree takes one name or a whole list of them.
+
+- Separators: newline, tab, space, comma, the Arabic comma `،`, semicolon and `|`.
+  Mixed separators in one paste are fine.
+- A quoted name keeps its spaces: `"my file.ts"`, `'my file.ts'` or `` `my file.ts` ``.
+- Wrapping quotes, backticks, brackets and a trailing dot or comma are stripped, and
+  case, a leading `./` or `/` never matter.
+- Duplicates collapse, first-seen order is kept.
+
+Each name is matched in this order: the exact full path, then the exact file name in any
+folder, then a path suffix when the name contains a slash (`auth/index.ts`), and only when
+none of those hit, the substring match the single-name box has always used. So `app.tsx`
+never picks `my-app.tsx` while a real `app.tsx` exists.
+
+Under the box the report reads `Matched 5 of 7 names · 4 files`. Names that found nothing,
+and names that found more than one file (for example `index.ts` in three folders), are
+listed behind "N to check". `Select all matches (N)` ticks everything the list found in one
+step, and `Deselect matches` clears it again. Searching only changes what the tree shows;
+it never changes what is ticked on its own.
+
 ## Matching the script
 
 `node tools/split-cli.ts --tarball <file> --out <dir> --slug owner/name --commit <sha>

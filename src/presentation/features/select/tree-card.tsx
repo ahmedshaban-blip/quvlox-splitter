@@ -1,31 +1,36 @@
 import { useMemo, useState } from 'react';
 import type { TreeNode } from '../../../domain/entities/file-tree.ts';
-import { allDirectories, buildTree, flattenTree } from '../../../domain/services/file-tree.ts';
-import { filterFiles, normaliseQuery } from '../../../domain/services/path-search.ts';
+import { allDirectories, flattenTree } from '../../../domain/services/file-tree.ts';
 import type { FilterId } from '../../../domain/services/selection-filters.ts';
 import { Icon } from '../../components/icon.tsx';
 import type { SelectState } from '../../state/split-state.ts';
+import { BulkSearchReport } from './bulk-search-report.tsx';
 import { SelectFooter } from './select-footer.tsx';
 import { TreeRow } from './tree-row.tsx';
 import { TreeToolbar } from './tree-toolbar.tsx';
+import { buildTreeView } from './tree-view-model.ts';
 
-export function TreeCard({ state, onFilter, onNode, onAll, onNone, onRun, onMerged, onDownloadFile }: {
+export function TreeCard({ state, onFilter, onNode, onAll, onNone, onSelectPaths, onRun, onMerged, onDownloadFile }: {
   state: SelectState;
   onFilter: (id: FilterId) => void;
   onNode: (node: TreeNode) => void;
   onAll: () => void;
   onNone: () => void;
+  onSelectPaths: (paths: readonly string[], value: boolean) => void;
   onRun: () => void;
   onMerged: () => void;
   onDownloadFile: (path: string) => void;
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(allDirectories(state.tree)));
   const [query, setQuery] = useState('');
-  const searching = normaliseQuery(query) !== '';
-  const matched = useMemo(() => filterFiles(state.files, query), [query, state.files]);
-  const tree = useMemo(() => (searching ? buildTree(matched) : state.tree), [searching, matched, state.tree]);
-  const expanded = useMemo(() => (searching ? new Set(allDirectories(tree)) : open), [searching, tree, open]);
+  const view = useMemo(() => buildTreeView(state.files, query), [query, state.files]);
+  const tree = view.searching ? view.tree : state.tree;
+  const expanded = useMemo(() => (view.searching ? new Set(allDirectories(tree)) : open), [view.searching, tree, open]);
   const rows = useMemo(() => flattenTree(tree, expanded), [tree, expanded]);
+  const matchPaths = useMemo(
+    () => view.matched.filter((file) => file.kind === 'text').map((file) => file.path),
+    [view.matched],
+  );
 
   const toggleOpen = (path: string): void => {
     setOpen((current) => {
@@ -48,12 +53,26 @@ export function TreeCard({ state, onFilter, onNode, onAll, onNone, onRun, onMerg
       <TreeToolbar
         filters={state.selection.filters}
         query={query}
-        matches={matched.length}
+        matches={view.matched.length}
+        bulk={view.bulk}
+        canSelect={matchPaths.length > 0}
         onFilter={onFilter}
         onQuery={setQuery}
         onAll={onAll}
         onNone={onNone}
+        onSelectMatches={() => onSelectPaths(matchPaths, true)}
+        onDeselectMatches={() => onSelectPaths(matchPaths, false)}
       />
+
+      {view.report ? (
+        <BulkSearchReport
+          namesMatched={view.report.perQuery.length}
+          filesMatched={view.report.matched.length}
+          total={view.queries.length}
+          notFound={view.report.notFound}
+          ambiguous={view.report.ambiguous}
+        />
+      ) : null}
 
       <div className="tree">
         {rows.map(({ node, depth }) => (

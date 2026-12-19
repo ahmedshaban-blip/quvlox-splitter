@@ -10,12 +10,13 @@ import { SelectHeader } from './select-header.tsx';
 import { SelectionCard } from './selection-card.tsx';
 import { TreeCard } from './tree-card.tsx';
 
-export function SelectScreen({ state, onFilter, onNode, onAll, onNone, onChunk, onMode, onNaming, onBack, onRun, onMerged, onDownloadFile }: {
+export function SelectScreen({ state, onFilter, onNode, onAll, onNone, onSelectPaths, onChunk, onMode, onNaming, onBack, onRun, onMerged, onDownloadFile }: {
   state: SelectState;
   onFilter: (id: FilterId) => void;
   onNode: (node: TreeNode) => void;
   onAll: () => void;
   onNone: () => void;
+  onSelectPaths: (paths: readonly string[], value: boolean) => void;
   onChunk: (value: string) => void;
   onMode: (mode: RunMode) => void;
   onNaming: (naming: TxtNaming) => void;
@@ -46,6 +47,7 @@ export function SelectScreen({ state, onFilter, onNode, onAll, onNone, onChunk, 
             onNode={onNode}
             onAll={onAll}
             onNone={onNone}
+            onSelectPaths={onSelectPaths}
             onRun={onRun}
             onMerged={onMerged}
             onDownloadFile={onDownloadFile}
