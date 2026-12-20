@@ -52,6 +52,8 @@ export interface LinkListing {
   readonly branch: string;
   readonly folder: string | null;
   readonly paths: readonly string[];
+  /** Path to size, so the tree can show real sizes instead of zeros. */
+  readonly sizes: ReadonlyMap<string, number>;
 }
 
 /**
@@ -81,12 +83,13 @@ export async function listFromLink(url: string, signal?: AbortSignal): Promise<L
   }
 
   const paths = listing.files.map((entry) => entry.path);
+  const sizes = new Map(listing.files.map((entry) => [entry.path, entry.size]));
   const remainder = target.remainder;
   const folder = remainder && remainder.length > branch.length ? remainder.slice(branch.length + 1) : null;
   if (folder && paths.includes(folder)) {
     throw new ApiUnavailable('That link points at a file. Paste the folder it lives in, or open the repository link.', 400);
   }
-  return { owner: target.owner, name: target.name, commit: listing.commit, branch, folder: folder === '' ? null : folder, paths };
+  return { owner: target.owner, name: target.name, commit: listing.commit, branch, folder: folder === '' ? null : folder, paths, sizes };
 }
 
 /** A folder or repository link straight to one zip, for the paste-and-enter path. */

@@ -27,7 +27,11 @@ const texture = cva(
 
 export function TextureButton({ className, tone, size, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof texture>) {
   return (
-    <button className={cn(texture({ tone, size }), 'tex-btn', className)} {...rest}>
+    <button
+      className={cn(texture({ tone, size }), 'tex-btn', className)}
+      data-tone={tone ?? 'petrol'}
+      {...rest}
+    >
       <span className="tex-sheen" aria-hidden="true" />
       <span className="relative flex items-center gap-2.5">{children}</span>
     </button>

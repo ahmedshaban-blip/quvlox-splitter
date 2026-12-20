@@ -684,12 +684,34 @@
   height: 44px;
   border: 0;
   border-radius: 9px;
-  /* Set here, not with a utility: unlayered legacy CSS outranks Tailwind's text-* classes,
-     which is how the label ended up ink-on-petrol at 1.88:1. */
-  color: #fff;
+  /* Colour is set per tone below, never globally: a single white here is what made the
+     quiet button white-on-white and invisible. Unlayered CSS outranks Tailwind's text-*
+     utilities, so these rules are the ones that decide. */
   font-weight: 600;
 }
-.tex-btn.quiet { color: var(--primary); }
+
+.tex-btn[data-tone='petrol'] { color: #ffffff; background: #0f4c5c; }
+.tex-btn[data-tone='jade'] { color: #04211b; background: #16a37f; }
+.tex-btn[data-tone='quiet'] {
+  color: var(--primary);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Disabled keeps readable text: the colours below measure at 4.5:1 or better against
+   their own backgrounds in both themes (test/button-contrast.test.ts measures them).
+   Fading the whole button with opacity is what dropped the label under the floor. */
+.tex-btn:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+.tex-btn[data-tone='petrol']:disabled { background: #5a7a83; color: #ffffff; }
+.tex-btn[data-tone='jade']:disabled { background: #6f9f92; color: #04211b; }
+.tex-btn[data-tone='quiet']:disabled {
+  background: var(--surface-subtle);
+  color: var(--disabled-ink);
+  border: 1px dashed var(--border-subtle);
+}
 .tex-btn.sm { height: 32px; padding: 0 12px; font-size: 12px; }
 .tex-btn.quiet { border: 1px solid var(--border-subtle); }
 
