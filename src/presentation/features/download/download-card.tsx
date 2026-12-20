@@ -195,7 +195,9 @@ export function DownloadCard() {
             <TextureButton tone="jade" onClick={() => void download()} disabled={plan.paths.length === 0 || status === 'zipping'}>
               {status === 'zipping'
                 ? progress.note ? `Zipping · ${progress.note}` : `Zipping ${progress.done}/${progress.total}`
-                : `Download ${plan.paths.length} files as zip`}
+                : plan.paths.length === 0
+                  ? 'Download as zip'
+                  : `Download ${plan.paths.length} ${plan.paths.length === 1 ? 'file' : 'files'} as zip`}
             </TextureButton>
           </div>
         </>
