@@ -73,3 +73,19 @@ test('rejects other hosts and half urls', () => {
   assert.throws(() => parseRepoUrl('https://github.com/a', ''), /owner and a repository/);
   assert.throws(() => parseRepoUrl('   ', ''), /Paste a GitHub/);
 });
+
+test('a /blob/ link offers the same ladder, so a slash branch still resolves', () => {
+  const parsed = parseRepoUrl('https://github.com/a/b/blob/instinct/feature/phase-1-engine/lib/main.dart', '');
+  assert.deepEqual(parsed.branchCandidates[0], 'instinct/feature/phase-1-engine/lib/main.dart');
+  const match = resolveBranchCandidates(parsed.branchCandidates, REFS, parsed.treeRemainder);
+  assert.deepEqual(match, { branch: 'instinct/feature/phase-1-engine', subfolder: 'lib/main.dart' });
+});
+
+test('a /tree/ link with a two-slash branch resolves to the whole branch', () => {
+  const parsed = parseRepoUrl('https://github.com/ahmedshaban-blip/flutter_sharez/tree/instinct/feat/quvlox-identity', '');
+  const refs = new Set(['main', 'instinct/feat/quvlox-identity']);
+  assert.deepEqual(resolveBranchCandidates(parsed.branchCandidates, refs, parsed.treeRemainder), {
+    branch: 'instinct/feat/quvlox-identity',
+    subfolder: null,
+  });
+});

@@ -16,7 +16,11 @@ export function branchCandidatesFrom(remainder: string): string[] {
   return parts.map((_, index) => parts.slice(0, parts.length - index).join('/'));
 }
 
-/** Accepts a github url, with or without scheme, plus an optional /tree/<branch>/<sub path>. */
+/**
+ * Accepts a github url, with or without scheme, plus an optional /tree/<branch>/<sub path>
+ * or /blob/<branch>/<file path>. The branch is not guessed here: everything after the
+ * marker becomes a longest-first ladder for the caller to check against the repo.
+ */
 export function parseRepoUrl(input: string, branch: string): ParsedRepo {
   const trimmed = input.trim();
   if (trimmed === '') throw new Error('Paste a GitHub repository URL.');
@@ -34,8 +38,8 @@ export function parseRepoUrl(input: string, branch: string): ParsedRepo {
   if (parts.length < 2) throw new Error('The URL needs an owner and a repository name.');
   const owner = parts[0] as string;
   const name = (parts[1] as string).replace(/\.git$/i, '');
-  const treeIndex = parts.indexOf('tree');
-  const remainder = treeIndex > 0 && parts.length > treeIndex + 1 ? parts.slice(treeIndex + 1).join('/') : null;
+  const markerIndex = Math.max(parts.indexOf('tree'), parts.indexOf('blob'));
+  const remainder = markerIndex > 0 && parts.length > markerIndex + 1 ? parts.slice(markerIndex + 1).join('/') : null;
   const candidates = remainder ? branchCandidatesFrom(remainder) : [];
   const chosen = branch.trim() !== '' ? branch.trim() : (candidates[0] ?? 'HEAD');
   return { ref: RepoRef.of(owner, name, chosen), branchCandidates: candidates, treeRemainder: remainder };
