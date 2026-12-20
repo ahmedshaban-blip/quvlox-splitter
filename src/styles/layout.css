@@ -83,7 +83,7 @@
 .btn-danger { background: transparent; color: var(--accent); border-color: var(--border-subtle); }
 .btn-danger:hover { color: var(--accent-hover); }
 .btn:disabled { background: var(--disabled-bg); color: var(--disabled-text); cursor: not-allowed; border-color: transparent; }
-.btn:focus-visible, .toggle button:focus-visible, input:focus-visible, a:focus-visible {
+.btn:focus-visible, .toggle button:focus-visible, a:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }

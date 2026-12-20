@@ -85,3 +85,26 @@
   background: var(--info-subtle);
   border: 1px solid var(--border-subtle);
 }
+
+/* Focus sits on the field's own border, follows its radius, and is one calm colour.
+   The inner input no longer draws its own outline - that was the halo floating
+   inside the field. */
+.input:focus-within,
+.tsearch:focus-within {
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+}
+
+.input input:focus-visible,
+.input textarea:focus-visible,
+.tsearch input:focus-visible,
+.tsearch textarea:focus-visible {
+  outline: none;
+}
+
+select:focus-visible,
+.chunk-select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  border-radius: var(--r-s);
+}

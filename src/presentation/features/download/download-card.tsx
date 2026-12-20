@@ -3,7 +3,9 @@ import type { TreeNode } from '../../../domain/entities/file-tree.ts';
 import type { RepoFile } from '../../../domain/entities/repo-file.ts';
 import { allDirectories, buildTree, flattenTree } from '../../../domain/services/file-tree.ts';
 import { planZip } from '../../../domain/services/zip-selection.ts';
-import { fetchSelectionZip, listFromLink, type LinkListing } from '../../../data/github/folder-zip.ts';
+import { listFromLink, type LinkListing } from '../../../data/github/folder-zip.ts';
+import { zipFromTarball } from '../../../data/github/tarball-zip.ts';
+import { RepoRef } from '../../../domain/values/repo-ref.ts';
 import { Icon } from '../../components/icon.tsx';
 import { TreeRow } from '../select/tree-row.tsx';
 import { TextureButton } from '../../ui/texture-button.tsx';
@@ -89,8 +91,9 @@ export function DownloadCard() {
     setStatus('zipping');
     setMessage(null);
     try {
-      const result = await fetchSelectionZip(
-        listing.owner, listing.name, listing.commit, plan.paths,
+      const result = await zipFromTarball(
+        RepoRef.of(listing.owner, listing.name, listing.branch),
+        plan.paths,
         `${listing.name}${listing.folder ? `-${listing.folder.split('/').pop()}` : ''}.zip`,
         (value) => setProgress(value),
       );
