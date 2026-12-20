@@ -44,7 +44,9 @@ export function DownloadCard() {
     try {
       const result = await listFromLink(url.trim());
       setListing(result);
-      setPicked(new Set(result.folder ? [result.folder] : []));
+      // A folder link now lists only that folder, so tick its files outright: the
+      // folder row then reads "n of n" instead of contradicting the footer.
+      setPicked(new Set(result.paths));
       setStatus('ready');
     } catch (error) {
       setStatus('error');
