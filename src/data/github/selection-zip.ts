@@ -7,10 +7,17 @@ import type { RepoSnapshot } from '../../domain/ports/repo-source.ts';
 import type { ZipProgress, ZipResult } from './folder-zip.ts';
 import { WorkerRepoSource } from './worker-repo-source.ts';
 
+export type SnapshotFn = (
+  ref: RepoRef,
+  options?: { signal?: AbortSignal; onProgress?: (received: number, total: number) => void },
+) => Promise<RepoSnapshot>;
+
 /** Swappable for tests, so the whole path runs without a network. */
 export interface SelectionZipDeps {
   readonly readFile?: (owner: string, name: string, commit: string, path: string, signal?: AbortSignal) => Promise<Uint8Array>;
-  readonly snapshot?: (ref: RepoRef, signal?: AbortSignal) => Promise<RepoSnapshot>;
+  readonly snapshot?: SnapshotFn;
+  /** Ceiling for the archive download, so a stalled phone ends with an error, not a wait. */
+  readonly archiveTimeoutMs?: number;
 }
 
 /**
@@ -20,6 +27,11 @@ export interface SelectionZipDeps {
 const TARBALL_SHARE = 0.6;
 const TARBALL_MIN_BYTES = 4 * 1024 * 1024;
 const CONCURRENCY = 12;
+const ARCHIVE_TIMEOUT_MS = 120_000;
+
+function mib(bytes: number): string {
+  return (bytes / (1024 * 1024)).toFixed(1);
+}
 
 export interface SelectionSize {
   /** Sum of the ticked files' sizes, from the tree listing. */
@@ -52,7 +64,7 @@ export async function zipSelection(
   size?: SelectionSize,
 ): Promise<ZipResult> {
   const readFile = deps.readFile ?? fetchRawFile;
-  const snapshot = deps.snapshot ?? ((ref: RepoRef, inner?: AbortSignal) => new WorkerRepoSource(apiBaseUrl()).fetchSnapshot(ref, { signal: inner }));
+  const snapshot: SnapshotFn = deps.snapshot ?? ((ref, options) => new WorkerRepoSource(apiBaseUrl()).fetchSnapshot(ref, options));
   if (paths.length === 0) throw new Error('Nothing is ticked.');
 
   let entries: { name: string; bytes: Uint8Array }[];
@@ -67,9 +79,49 @@ export async function zipSelection(
     });
     entries = paths.map((path, index) => ({ name: path, bytes: bodies[index] as Uint8Array }));
   } else {
-    onProgress({ done: 0, total: paths.length + 1, note: 'downloading the repository archive' });
-    const fetched = await snapshot(RepoRef.of(ref.owner, ref.name, commit), signal);
-    onProgress({ done: 1, total: paths.length + 1 });
+    const total = paths.length + 1;
+    let received = 0;
+    let expected = 0;
+    const note = (): void => onProgress({
+      done: 0,
+      total,
+      note: received === 0 && expected === 0
+        ? 'downloading the repository archive'
+        : expected > 0
+          ? `downloading the repository archive · ${mib(received)} of ${mib(expected)} MB`
+          : `downloading the repository archive · ${mib(received)} MB`,
+    });
+    note();
+    const timeoutMs = deps.archiveTimeoutMs ?? ARCHIVE_TIMEOUT_MS;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new DOMException('archive timeout', 'TimeoutError')), timeoutMs);
+    const relay = (): void => controller.abort();
+    signal?.addEventListener('abort', relay, { once: true });
+    let fetched: RepoSnapshot;
+    try {
+      fetched = await snapshot(RepoRef.of(ref.owner, ref.name, commit), {
+        signal: controller.signal,
+        onProgress: (bytes, size) => {
+          received = bytes;
+          expected = size;
+          note();
+        },
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      const name = (error as Error).name;
+      if (name === 'AbortError' || name === 'TimeoutError') {
+        throw new Error(
+          `The repository archive did not finish downloading (${mib(received)} MB after ${Math.round(timeoutMs / 1000)} s). `
+          + 'Try again, or tick fewer files so they come one by one.',
+        );
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', relay);
+    }
+    onProgress({ done: 1, total, note: `expanding ${mib(fetched.archive.length)} MB of archive` });
     const files = await new TarGzExtractor().extract(fetched.archive);
     const byPath = new Map(files.map((file) => [file.path, file.bytes]));
     const chosen = paths.filter((path) => byPath.has(path));

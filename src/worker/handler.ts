@@ -1,7 +1,7 @@
 import { fetchRefAdvertisement, PUBLIC_GITHUB } from '../data/github/codeload-client.ts';
 import { streamTarball } from '../data/github/codeload-stream.ts';
 import { bearerToken, RepoAccessError } from '../data/github/http-errors.ts';
-import { parseRefAdvertisement, resolveRef } from '../data/github/ref-resolver.ts';
+import { parseRefAdvertisement, resolveRef, type RemoteRefs } from '../data/github/ref-resolver.ts';
 import { withTokenFallback } from '../data/github/token-fallback.ts';
 import { resolveBranchCandidates } from '../domain/services/branch-resolver.ts';
 import { RepoRef } from '../domain/values/repo-ref.ts';
@@ -11,6 +11,15 @@ export interface WorkerEnv {
 }
 
 const MAX_TARBALL_BYTES = 200 * 1024 * 1024;
+const COMMIT_SHA = /^[0-9a-f]{40}$/i;
+
+/**
+ * A pinned commit is fetched as it is, so a listing and its bytes always agree;
+ * anything else has to name a ref the remote actually advertises.
+ */
+export function commitFor(requested: string, refs: RemoteRefs): string | null {
+  return COMMIT_SHA.test(requested) ? requested.toLowerCase() : (resolveRef(refs, requested) ?? null);
+}
 
 function cors(env: WorkerEnv, request: Request): Record<string, string> {
   const origin = env.ALLOWED_ORIGIN ?? request.headers.get('Origin') ?? '*';
@@ -83,7 +92,7 @@ async function handleFetch(request: Request, env: WorkerEnv): Promise<Response> 
   try {
     const advertisement = await withTokenFallback(token, (use) => fetchRefAdvertisement(ref, PUBLIC_GITHUB, use));
     const refs = parseRefAdvertisement(advertisement);
-    const commit = resolveRef(refs, ref.branch);
+    const commit = commitFor(ref.branch, refs);
     if (!commit) return fail(`Branch "${ref.branch}" does not exist on ${ref.slug}.`, 404, headers);
 
     const upstream = await withTokenFallback(token, (use) => streamTarball(ref, commit, PUBLIC_GITHUB, use));

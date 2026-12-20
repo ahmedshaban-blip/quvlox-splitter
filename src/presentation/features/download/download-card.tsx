@@ -107,7 +107,7 @@ export function DownloadCard() {
           </div>
           <div className="hint">A repository, or a folder inside one. Enter loads the tree, then tick what you want.</div>
         </div>
-        {message ? <p className="hint" role="status">{message}</p> : null}
+        {message ? <p className="hint" role={status === 'error' ? 'alert' : 'status'}>{message}</p> : null}
       </div>
 
       {listing ? (
@@ -132,7 +132,7 @@ export function DownloadCard() {
             ticked={plan.paths.length}
             bytes={pickedBytes}
             zipping={status === 'zipping'}
-            label={progress.note ? `Zipping · ${progress.note}` : `Zipping ${progress.done}/${progress.total}`}
+            label={status === 'error' ? 'Failed · tap to retry' : progress.note ? `Zipping · ${progress.note}` : `Zipping ${progress.done}/${progress.total}`}
             disabled={plan.paths.length === 0}
             onDownload={() => void download()}
           />
