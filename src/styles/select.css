@@ -678,7 +678,18 @@
 }
 
 /* The texture button carries its own metrics so it never depends on utility precedence. */
-.tex-btn { padding: 0 20px; font-size: 13.5px; height: 44px; border: 0; border-radius: 9px; }
+.tex-btn {
+  padding: 0 20px;
+  font-size: 13.5px;
+  height: 44px;
+  border: 0;
+  border-radius: 9px;
+  /* Set here, not with a utility: unlayered legacy CSS outranks Tailwind's text-* classes,
+     which is how the label ended up ink-on-petrol at 1.88:1. */
+  color: #fff;
+  font-weight: 600;
+}
+.tex-btn.quiet { color: var(--primary); }
 .tex-btn.sm { height: 32px; padding: 0 12px; font-size: 12px; }
 .tex-btn.quiet { border: 1px solid var(--border-subtle); }
 

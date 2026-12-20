@@ -3,6 +3,7 @@ import { Icon } from '../../components/icon.tsx';
 import { GuaranteesCard } from './guarantees-card.tsx';
 import { Hero } from './hero.tsx';
 import { OutputFormatCard } from './output-format-card.tsx';
+import { DownloadCard } from '../download/download-card.tsx';
 import { RepoForm } from './repo-form.tsx';
 
 export function InputScreen({ form, error, onChange, onSubmit }: { form: FormState; error: string | null; onChange: (patch: Partial<FormState>) => void; onSubmit: () => void }) {
@@ -12,9 +13,10 @@ export function InputScreen({ form, error, onChange, onSubmit }: { form: FormSta
       <div className="grid2">
         <div className="col">
           <RepoForm form={form} error={error} running={false} onChange={onChange} onSubmit={onSubmit} />
+          <DownloadCard />
           <p className="caption">
             <Icon name="shield" size={11} />
-            Nothing is stored. The Worker streams the tarball to your browser and the split runs locally.
+            Nothing is stored. Splitting runs in your browser; the download path reads the files straight from GitHub.
           </p>
         </div>
         <div className="col">

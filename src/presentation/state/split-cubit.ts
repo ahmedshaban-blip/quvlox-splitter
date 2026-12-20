@@ -1,4 +1,6 @@
 import { TarGzExtractor } from '../../data/archive/tar-extractor.ts';
+import { FastRepoSource } from '../../data/github/fast-repo-source.ts';
+import { ResilientRepoSource } from '../../data/github/resilient-repo-source.ts';
 import { WorkerRepoSource } from '../../data/github/worker-repo-source.ts';
 import { createZip } from '../../data/zip/zip-writer.ts';
 import { defaultSplitOptions } from '../../domain/entities/split-options.ts';
@@ -49,6 +51,9 @@ export class SplitCubit {
   private state: SplitState = initialState();
   private listeners = new Set<Listener>();
   private abort: AbortController | null = null;
+  /** Which path the last fetch took: GitHub directly, or the Worker fallback. */
+  lastRoute: 'direct' | 'worker' | null = null;
+  lastRouteReason: string | null = null;
   private linkTimer: ReturnType<typeof setTimeout> | null = null;
   private ticker: ReturnType<typeof setInterval> | null = null;
   private cache: PreparedCache | null = null;
@@ -286,7 +291,10 @@ export class SplitCubit {
       const prepared = await prepareRepository(
         { repo: parsed.ref, options, token: form.token.trim() === '' ? undefined : form.token.trim(), signal: this.abort.signal },
         {
-          source: new WorkerRepoSource(apiBaseUrl()),
+          source: new ResilientRepoSource(new FastRepoSource(), new WorkerRepoSource(apiBaseUrl()), (route, reason) => {
+            this.lastRoute = route;
+            this.lastRouteReason = reason ?? null;
+          }),
           extractor: new TarGzExtractor(),
           progress: { emit: (progress) => this.onProgress(progress) },
         },
