@@ -67,3 +67,19 @@ export function folderFrom(target: FolderTarget, branch: string): string | null 
 }
 
 export { branchCandidatesFrom };
+
+/**
+ * The listing a folder link should show: only the files under that folder, with
+ * their repository paths kept. null when the folder holds nothing, so the caller
+ * can say the folder is not there instead of quietly listing the whole repository.
+ */
+export function listingUnder(
+  paths: readonly string[],
+  sizes: ReadonlyMap<string, number>,
+  folder: string | null,
+): { paths: string[]; sizes: Map<string, number> } | null {
+  if (folder === null) return { paths: [...paths], sizes: new Map(sizes) };
+  const inside = filesUnder(paths, folder);
+  if (inside.length === 0) return null;
+  return { paths: inside, sizes: new Map(inside.map((path) => [path, sizes.get(path) ?? 0])) };
+}

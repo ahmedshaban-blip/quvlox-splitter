@@ -1,4 +1,4 @@
-import { parseFolderUrl } from '../../domain/services/folder-url.ts';
+import { listingUnder, parseFolderUrl } from '../../domain/services/folder-url.ts';
 import { planZip } from '../../domain/services/zip-selection.ts';
 import { createZip } from '../zip/zip-writer.ts';
 import { ApiUnavailable, defaultBranchOf, fetchRawFile, listTree, mapLimit, type TreeEntry } from './github-api.ts';
@@ -84,14 +84,26 @@ export async function listFromLink(url: string, signal?: AbortSignal): Promise<L
     if (!listing) throw new ApiUnavailable('That link does not name a branch that exists.', 404);
   }
 
-  const paths = listing.files.map((entry) => entry.path);
-  const sizes = new Map(listing.files.map((entry) => [entry.path, entry.size]));
+  const allPaths = listing.files.map((entry) => entry.path);
+  const allSizes = new Map(listing.files.map((entry) => [entry.path, entry.size]));
   const remainder = target.remainder;
   const folder = remainder && remainder.length > branch.length ? remainder.slice(branch.length + 1) : null;
-  if (folder && paths.includes(folder)) {
+  if (folder && allPaths.includes(folder)) {
     throw new ApiUnavailable('That link points at a file. Paste the folder it lives in, or open the repository link.', 400);
   }
-  return { owner: target.owner, name: target.name, commit: listing.commit, branch, folder: folder === '' ? null : folder, paths, sizes };
+  const narrowed = listingUnder(allPaths, allSizes, folder === '' ? null : folder);
+  if (narrowed === null) {
+    throw new ApiUnavailable('That folder is not in that branch. Check the path in the link.', 404);
+  }
+  return {
+    owner: target.owner,
+    name: target.name,
+    commit: listing.commit,
+    branch,
+    folder: folder === '' ? null : folder,
+    paths: narrowed.paths,
+    sizes: narrowed.sizes,
+  };
 }
 
 /** A folder or repository link straight to one zip, for the paste-and-enter path. */
