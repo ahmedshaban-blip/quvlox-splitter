@@ -105,7 +105,7 @@ export class SplitCubit {
     if (this.state.status !== 'idle' || this.state.form.repoUrl !== repoUrl) return;
     const note = match
       ? match.subfolder
-        ? `Branch ${match.branch} taken from the link. The folder ${match.subfolder} in the link is ignored for now; the whole repository is split.`
+        ? `Branch ${match.branch} taken from the link. The path ${match.subfolder} in the link is ignored for now; the whole repository is split.`
         : `Branch ${match.branch} taken from the link. You can change it.`
       : 'That link does not name a branch that exists. Pick one below.';
     this.set({
