@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { SelectionTotals } from '../../state/split-state.ts';
+import type { SelectionTotals } from '../../state/select-state.ts';
 
 function label(index: number, total: number): string {
   if (total <= 24) return `p${String(index + 1).padStart(2, '0')}`;

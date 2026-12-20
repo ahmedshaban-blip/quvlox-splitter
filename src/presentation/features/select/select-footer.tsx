@@ -1,6 +1,6 @@
 import { Button } from '../../components/button.tsx';
 import { bytesLabel } from '../../format/format.ts';
-import type { RunMode, SelectionTotals } from '../../state/split-state.ts';
+import type { RunMode, SelectionTotals } from '../../state/select-state.ts';
 
 export function SelectFooter({ totals, textFiles, mode, onRun, onMerged }: {
   totals: SelectionTotals;

@@ -1,7 +1,7 @@
 import type { RunProgress } from '../../../domain/entities/run-progress.ts';
 import { Button } from '../../components/button.tsx';
 import { clockLabel, timeLabel } from '../../format/format.ts';
-import type { LogLine } from '../../state/split-state.ts';
+import type { LogLine } from '../../state/run-state.ts';
 import { CountsCard } from './counts-card.tsx';
 import { LogCard } from './log-card.tsx';
 import { PartsChart } from './parts-chart.tsx';

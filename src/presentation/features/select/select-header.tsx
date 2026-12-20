@@ -1,5 +1,5 @@
 import { Button } from '../../components/button.tsx';
-import type { RepoSummary } from '../../state/split-state.ts';
+import type { RepoSummary } from '../../state/select-state.ts';
 import { bytesLabel } from '../../format/format.ts';
 import type { FetchMode } from '../../../domain/values/fetch-mode.ts';
 

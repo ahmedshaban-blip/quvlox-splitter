@@ -2,7 +2,7 @@ import type { TreeNode } from '../../../domain/entities/file-tree.ts';
 import type { TxtNaming } from '../../../domain/entities/txt-file.ts';
 import type { FilterId } from '../../../domain/services/selection-filters.ts';
 import { Icon } from '../../components/icon.tsx';
-import type { RunMode, SelectState } from '../../state/split-state.ts';
+import type { RunMode, SelectScreenState } from '../../state/select-state.ts';
 import { ChoiceCard } from './choice-card.tsx';
 import { OutputBar } from './output-bar.tsx';
 import { PartsPreviewCard } from './parts-preview-card.tsx';
@@ -11,7 +11,7 @@ import { SelectionCard } from './selection-card.tsx';
 import { TreeCard } from './tree-card.tsx';
 
 export function SelectScreen({ state, onFilter, onNode, onAll, onNone, onSelectPaths, onChunk, onMode, onNaming, onBack, onRun, onMerged, onDownloadFile }: {
-  state: SelectState;
+  state: SelectScreenState;
   onFilter: (id: FilterId) => void;
   onNode: (node: TreeNode) => void;
   onAll: () => void;

@@ -1,7 +1,7 @@
 import { Module } from '../../components/module.tsx';
 import { ENABLE_PRIVATE_REPOS } from '../../config/flags.ts';
 import { Icon } from '../../components/icon.tsx';
-import type { FormState } from '../../state/split-state.ts';
+import type { FormState } from '../../state/form-state.ts';
 import { BranchChunkFields } from './branch-chunk-fields.tsx';
 import { FetchModeField } from './fetch-mode-field.tsx';
 import { FilterFields } from './filter-fields.tsx';

@@ -3,7 +3,7 @@ import type { TreeNode } from '../../../domain/entities/file-tree.ts';
 import { allDirectories, flattenTree } from '../../../domain/services/file-tree.ts';
 import type { FilterId } from '../../../domain/services/selection-filters.ts';
 import { Icon } from '../../components/icon.tsx';
-import type { SelectState } from '../../state/split-state.ts';
+import type { SelectScreenState } from '../../state/select-state.ts';
 import { AnimatePresence } from 'motion/react';
 import { CollapseItem } from '../../ui/animated-collapse.tsx';
 import { BulkSearchReport } from './bulk-search-report.tsx';
@@ -13,7 +13,7 @@ import { TreeToolbar } from './tree-toolbar.tsx';
 import { buildTreeView } from './tree-view-model.ts';
 
 export function TreeCard({ state, onFilter, onNode, onAll, onNone, onSelectPaths, onRun, onMerged, onDownloadFile }: {
-  state: SelectState;
+  state: SelectScreenState;
   onFilter: (id: FilterId) => void;
   onNode: (node: TreeNode) => void;
   onAll: () => void;

@@ -13,7 +13,10 @@ import { ChunkSize } from '../../domain/values/chunk-size.ts';
 import { buildMergedText } from '../../domain/services/build-merged-text.ts';
 import type { TxtNaming } from '../../domain/entities/txt-file.ts';
 import { downloadBytes } from '../services/download.ts';
-import type { FormState, LogLine, RunMode, SplitState } from './split-state.ts';
+import type { FormState } from './form-state.ts';
+import type { LogLine } from './run-state.ts';
+import type { RunMode } from './select-state.ts';
+import type { SplitState } from './split-state.ts';
 import { initialState } from './split-state.ts';
 import { buildSelectState, cacheRepository, chunkChars, type PreparedCache } from './select-model.ts';
 

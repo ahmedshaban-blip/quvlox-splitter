@@ -8,7 +8,7 @@ import { splitPrepared } from '../../domain/services/split-prepared.ts';
 import type { RunOutput } from '../../domain/entities/run-output.ts';
 import type { RepoRef } from '../../domain/values/repo-ref.ts';
 import type { PreparedRepo } from '../../domain/services/prepare-repository.ts';
-import type { RunMode } from './split-state.ts';
+import type { RunMode } from './select-state.ts';
 
 export interface RunStageRequest {
   readonly prepared: PreparedRepo;

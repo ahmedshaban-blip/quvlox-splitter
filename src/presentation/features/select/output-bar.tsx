@@ -1,5 +1,5 @@
 import type { TxtNaming } from '../../../domain/entities/txt-file.ts';
-import type { RunMode } from '../../state/split-state.ts';
+import type { RunMode } from '../../state/select-state.ts';
 
 const MODES: readonly { id: RunMode; label: string; hint: string }[] = [
   { id: 'split', label: 'Split into parts', hint: 'numbered .txt parts under the size limit' },

@@ -1,5 +1,5 @@
 import { bytesLabel, tokensLabel } from '../../format/format.ts';
-import type { RunMode, SelectionTotals } from '../../state/split-state.ts';
+import type { RunMode, SelectionTotals } from '../../state/select-state.ts';
 
 const SIZES = ['50', '100', '150', '200', '300', '400', '500', '1000'];
 

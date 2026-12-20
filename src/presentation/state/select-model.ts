@@ -11,7 +11,8 @@ import { approxTokens } from '../../domain/values/token-estimate.ts';
 import type { RepoRef } from '../../domain/values/repo-ref.ts';
 import { DEFAULT_CHUNK_CHARS } from '../../domain/values/chunk-size.ts';
 import type { TxtNaming } from '../../domain/entities/txt-file.ts';
-import type { FormState, RunMode, SelectState } from './split-state.ts';
+import type { FormState } from './form-state.ts';
+import type { RunMode, SelectScreenState } from './select-state.ts';
 
 /** The fetched tarball, decoded once so ticking a box never re-reads it. */
 export interface PreparedCache {
@@ -53,7 +54,7 @@ export function buildSelectState(
   mode: RunMode,
   naming: TxtNaming,
   error: string | null,
-): SelectState {
+): SelectScreenState {
   const { prepared } = cache;
   const view = buildSelectionView(prepared.files, prepared.tree, selection);
   const chunk = chunkChars(form);

@@ -1,5 +1,5 @@
 import { Module } from '../../components/module.tsx';
-import type { LogLine } from '../../state/split-state.ts';
+import type { LogLine } from '../../state/run-state.ts';
 
 export function LogCard({ log }: { log: readonly LogLine[] }) {
   return (

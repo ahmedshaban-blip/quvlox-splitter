@@ -1,5 +1,5 @@
 import { bytesLabel } from '../../format/format.ts';
-import type { RepoSummary, RunMode, SelectionTotals } from '../../state/split-state.ts';
+import type { RepoSummary, RunMode, SelectionTotals } from '../../state/select-state.ts';
 
 export function ChoiceCard({ totals, repo, mode }: { totals: SelectionTotals; repo: RepoSummary; mode: RunMode }) {
   const leftOut = repo.textFiles - totals.files;

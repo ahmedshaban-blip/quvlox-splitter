@@ -8,7 +8,7 @@ import { prepareRepository, type PreparedRepo } from '../../domain/services/prep
 import { prepareTextOnly } from '../../domain/services/prepare-text-only.ts';
 import type { RepoRef } from '../../domain/values/repo-ref.ts';
 import { apiBaseUrl } from '../config/api.ts';
-import type { FormState } from './split-state.ts';
+import type { FormState } from './form-state.ts';
 
 export interface FetchStageRequest {
   readonly repo: RepoRef;

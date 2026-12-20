@@ -1,4 +1,4 @@
-import type { FormState } from '../../state/split-state.ts';
+import type { FormState } from '../../state/form-state.ts';
 import { Icon } from '../../components/icon.tsx';
 import { GuaranteesCard } from './guarantees-card.tsx';
 import { Hero } from './hero.tsx';
