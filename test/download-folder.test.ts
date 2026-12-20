@@ -72,7 +72,7 @@ test('a link that points at a file is refused with its own message', async () =>
 
 test('a link to a branch that does not exist is refused', async () => {
   stubGitHub();
-  await assert.rejects(() => listFromLink('https://github.com/o/r/tree/nope/src'), /does not name a branch/);
+  await assert.rejects(() => listFromLink('https://github.com/o/r/tree/nope/src'), /Repository or branch not found/);
 });
 
 test('listingUnder keeps sizes, respects the path boundary and reports an empty folder', () => {

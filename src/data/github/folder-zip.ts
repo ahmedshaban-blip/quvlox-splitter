@@ -2,6 +2,7 @@ import { listingUnder, parseFolderUrl } from '../../domain/services/folder-url.t
 import { planZip } from '../../domain/services/zip-selection.ts';
 import { createZip } from '../zip/zip-writer.ts';
 import { ApiUnavailable, defaultBranchOf, fetchRawFile, listTree, mapLimit, type TreeEntry } from './github-api.ts';
+import { describeStatus } from './http-errors.ts';
 
 export interface ZipResult {
   readonly blob: Blob;
@@ -63,25 +64,29 @@ export interface LinkListing {
  * the rest of the URL is the folder, and the whole tree comes back so several folders
  * and files can be ticked before anything is zipped.
  */
-export async function listFromLink(url: string, signal?: AbortSignal): Promise<LinkListing> {
+export async function listFromLink(url: string, signal?: AbortSignal, token?: string): Promise<LinkListing> {
   const target = parseFolderUrl(url);
   let branch = '';
   let listing: { commit: string; files: readonly TreeEntry[] } | null = null;
 
   if (target.branchCandidates.length === 0) {
-    branch = await defaultBranchOf(target.owner, target.name, undefined, signal);
-    listing = await listTree(target.owner, target.name, branch, undefined, signal);
+    branch = await defaultBranchOf(target.owner, target.name, token, signal);
+    listing = await listTree(target.owner, target.name, branch, token, signal);
   } else {
     for (const candidate of target.branchCandidates) {
       try {
-        listing = await listTree(target.owner, target.name, candidate, undefined, signal);
+        listing = await listTree(target.owner, target.name, candidate, token, signal);
         branch = candidate;
         break;
       } catch (error) {
-        if (!(error instanceof ApiUnavailable)) throw error;
+        // Only "no such branch" moves on to the next candidate; a refused or
+        // rate-limited request is the real answer and must reach the card.
+        if (!(error instanceof ApiUnavailable) || error.status !== 404) throw error;
       }
     }
-    if (!listing) throw new ApiUnavailable('That link does not name a branch that exists.', 404);
+    // Every candidate 404'd. That is also what GitHub says for a private repository
+    // the request cannot see, so the message has to mention the token.
+    if (!listing) throw new ApiUnavailable(describeStatus(404, Boolean(token)), 404);
   }
 
   const allPaths = listing.files.map((entry) => entry.path);

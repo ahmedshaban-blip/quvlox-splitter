@@ -3,6 +3,8 @@
  * public repositories: no tarball through the Worker, and no CORS problem, because
  * both hosts send permissive CORS headers. Private repositories never come here.
  */
+import { describeStatus } from './http-errors.ts';
+
 const API = 'https://api.github.com';
 const RAW = 'https://raw.githubusercontent.com';
 
@@ -28,9 +30,18 @@ function headers(token?: string): Record<string, string> {
   return out;
 }
 
+/** GitHub says the hourly allowance is gone in the headers, before the body is read. */
+function isRateLimited(response: Response): boolean {
+  return response.status === 429
+    || (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0');
+}
+
 async function getJson<T>(url: string, token: string | undefined, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { headers: headers(token), signal });
-  if (!response.ok) throw new ApiUnavailable(`GitHub API ${response.status} for ${url}`, response.status);
+  if (!response.ok) {
+    const hasToken = (token ?? '').trim() !== '';
+    throw new ApiUnavailable(describeStatus(response.status, hasToken, isRateLimited(response)), response.status);
+  }
   return (await response.json()) as T;
 }
 

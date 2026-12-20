@@ -12,7 +12,12 @@ export class RepoAccessError extends Error {
  * GitHub answers 404 for a private repository the token cannot see, so the
  * message has to name the fix rather than repeat the status code.
  */
-export function describeStatus(status: number, hasToken: boolean): string {
+export function describeStatus(status: number, hasToken: boolean, rateLimited = false): string {
+  if (rateLimited || status === 429) {
+    return hasToken
+      ? 'Your token has used its hourly GitHub allowance. Wait for it to reset (up to an hour), or paste a different token with Add token.'
+      : "GitHub's unauthenticated limit for this network is used up (60 requests an hour). Wait for it to reset, or add a token with Add token above this card to use your own allowance.";
+  }
   if (status === 401) {
     return hasToken
       ? 'GitHub did not accept the token. It may be expired or revoked: create a new one and paste it here.'

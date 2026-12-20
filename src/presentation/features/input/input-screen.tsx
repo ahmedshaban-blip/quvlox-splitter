@@ -13,7 +13,7 @@ export function InputScreen({ form, error, onChange, onSubmit }: { form: FormSta
       <div className="grid2">
         <div className="col">
           <RepoForm form={form} error={error} running={false} onChange={onChange} onSubmit={onSubmit} />
-          <DownloadCard />
+          <DownloadCard token={form.token} />
           <p className="caption">
             <Icon name="shield" size={11} />
             Nothing is stored. Splitting runs in your browser; the download path reads the files straight from GitHub.

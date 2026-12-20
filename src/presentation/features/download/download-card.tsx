@@ -5,11 +5,12 @@ import { bytesLabel } from '../../format/format.ts';
 import { useDownloadSelection } from './use-download-selection.ts';
 import { listFromLink, type LinkListing } from '../../../data/github/folder-zip.ts';
 import { zipSelection, type SelectionSize } from '../../../data/github/selection-zip.ts';
-import { Icon } from '../../components/icon.tsx';
 import { RepoRef } from '../../../domain/values/repo-ref.ts';
 import { TreeRow } from '../select/tree-row.tsx';
 import { DownloadToolbar } from './download-toolbar.tsx';
 import { DownloadFooter } from './download-footer.tsx';
+import { DownloadLinkField } from './download-link-field.tsx';
+import { DownloadNotice } from './download-notice.tsx';
 import { TextureButton } from '../../ui/texture-button.tsx';
 
 function save(blob: Blob, name: string): void {
@@ -27,7 +28,7 @@ function save(blob: Blob, name: string): void {
  * Download as-is: the original bytes of whatever is ticked, in one zip, with the paths
  * exactly as the repository has them. Separate from the split flow on purpose.
  */
-export function DownloadCard() {
+export function DownloadCard({ token = '' }: { token?: string }) {
   const [url, setUrl] = useState('');
   const [listing, setListing] = useState<LinkListing | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'zipping' | 'error'>('idle');
@@ -42,7 +43,7 @@ export function DownloadCard() {
     setStatus('loading');
     setMessage(null);
     try {
-      const result = await listFromLink(url.trim());
+      const result = await listFromLink(url.trim(), undefined, token.trim() || undefined);
       setListing(result);
       // A folder link now lists only that folder, so tick its files outright: the
       // folder row then reads "n of n" instead of contradicting the footer.
@@ -92,22 +93,7 @@ export function DownloadCard() {
         <span className="corner">Original bytes · no split</span>
       </div>
       <div className="form-body">
-        <div className="field">
-          <div className="label">Repository or folder link</div>
-          <div className="input">
-            <Icon name="download" size={12} />
-            <input
-              aria-label="Download link"
-              value={url}
-              spellCheck={false}
-              placeholder="https://github.com/owner/repo/tree/branch/folder"
-              onChange={(event) => setUrl(event.target.value)}
-              onKeyDown={(event) => { if (event.key === 'Enter') void load(); }}
-            />
-          </div>
-          <div className="hint">A repository, or a folder inside one. Enter loads the tree, then tick what you want.</div>
-        </div>
-        {message ? <p className="hint" role={status === 'error' ? 'alert' : 'status'}>{message}</p> : null}
+        <DownloadLinkField url={url} onUrl={setUrl} onEnter={() => void load()} />
       </div>
 
       {listing ? (
@@ -128,6 +114,7 @@ export function DownloadCard() {
             ))}
             {rows.length === 0 ? <p className="hint" style={{ padding: '10px 18px' }}>Nothing matches {query.trim()}.</p> : null}
           </div>
+          <DownloadNotice text={message} failed={status === 'error'} />
           <DownloadFooter
             ticked={plan.paths.length}
             bytes={pickedBytes}
@@ -139,6 +126,7 @@ export function DownloadCard() {
         </>
       ) : (
         <div className="form-foot">
+          <DownloadNotice text={message} failed={status === 'error'} />
           <TextureButton tone="quiet" onClick={() => void load()} disabled={status === 'loading' || url.trim() === ''}>
             {status === 'loading' ? 'Loading tree…' : 'Load tree'}
           </TextureButton>
