@@ -1,23 +1,16 @@
-import { TarGzExtractor } from '../../data/archive/tar-extractor.ts';
-import { WorkerRepoSource } from '../../data/github/worker-repo-source.ts';
-import { createZip } from '../../data/zip/zip-writer.ts';
 import { defaultSplitOptions } from '../../domain/entities/split-options.ts';
 import type { RunProgress } from '../../domain/entities/run-progress.ts';
 import { resolveLinkBranch } from '../../data/github/refs-client.ts';
 import { parseRepoUrl } from '../../domain/services/repo-url-parser.ts';
-import { listRepoTree } from '../../data/github/repo-tree.ts';
-import { fetchRawFile } from '../../data/github/github-api.ts';
-import { prepareTextOnly } from '../../domain/services/prepare-text-only.ts';
 import { apiBaseUrl } from '../config/api.ts';
-import { sha256Hex } from '../../domain/services/hashing.ts';
-import { prepareRepository } from '../../domain/services/prepare-repository.ts';
-import { splitPrepared } from '../../domain/services/split-prepared.ts';
+import { deliveredPathOf } from '../../domain/services/build-txt-files.ts';
+import { fetchPrepared } from './fetch-stage.ts';
+import { runStage } from './run-stage.ts';
 import { EMPTY_SELECTION, everything, textPaths, withFilter, withPaths, type SelectionState } from '../../domain/services/selection-set.ts';
 import { pathsUnder } from '../../domain/services/file-tree.ts';
 import type { TreeNode } from '../../domain/entities/file-tree.ts';
 import type { FilterId } from '../../domain/services/selection-filters.ts';
 import { ChunkSize } from '../../domain/values/chunk-size.ts';
-import { buildTxtFiles, deliveredPathOf } from '../../domain/services/build-txt-files.ts';
 import { buildMergedText } from '../../domain/services/build-merged-text.ts';
 import type { TxtNaming } from '../../domain/entities/txt-file.ts';
 import { downloadBytes } from '../services/download.ts';
@@ -286,22 +279,13 @@ export class SplitCubit {
     };
 
     try {
-      const token = form.token.trim() === '' ? undefined : form.token.trim();
-      const prepared = form.fetchMode === 'text-only'
-        ? await prepareTextOnly(parsed.ref, options, {
-            list: (repo, signal) => listRepoTree(repo, token, signal),
-            readFile: (repo, commit, path, signal) => fetchRawFile(repo.owner, repo.name, commit, path, signal),
-            progress: { emit: (progress) => this.onProgress(progress) },
-            signal: this.abort.signal,
-          })
-        : await prepareRepository(
-            { repo: parsed.ref, options, token, signal: this.abort.signal },
-            {
-              source: new WorkerRepoSource(apiBaseUrl()),
-              extractor: new TarGzExtractor(),
-              progress: { emit: (progress) => this.onProgress(progress) },
-            },
-          );
+      const prepared = await fetchPrepared({
+        repo: parsed.ref,
+        options,
+        form,
+        signal: this.abort.signal,
+        onProgress: (progress) => this.onProgress(progress),
+      });
       this.stopTicker();
       this.cache = cacheRepository(parsed.ref, prepared);
       this.selection = everything();
@@ -325,38 +309,6 @@ export class SplitCubit {
     this.startTicker();
 
     try {
-      if (this.mode === 'zip') {
-        const txt = await buildTxtFiles({
-          meta: {
-            repo: `https://github.com/${this.cache.repo.owner}/${this.cache.repo.name}`,
-            branch: this.cache.repo.branch === 'HEAD' ? this.cache.prepared.snapshot.defaultBranch : this.cache.repo.branch,
-            commit: this.cache.prepared.snapshot.commit,
-            chunk: 0,
-            source: `codeload.github.com/${this.cache.repo.slug}@${this.cache.prepared.snapshot.commit}`,
-          },
-          files: this.cache.prepared.files,
-          entries: this.cache.prepared.entries,
-          chosen: paths,
-          naming: this.naming,
-          now: new Date(),
-        });
-        const zip = await createZip([
-          ...[...txt.contents].map(([name, bytes]) => ({ name, bytes })),
-          { name: 'manifest.json', text: txt.manifestJson },
-          { name: 'manifest.md', text: txt.manifestMarkdown },
-        ]);
-        this.stopTicker();
-        this.set({
-          status: 'done',
-          form,
-          mode: 'zip',
-          txt,
-          zip,
-          manifestHash: await sha256Hex(txt.manifestJson),
-          elapsedMs: performance.now() - startedAt,
-        });
-        return;
-      }
       const options = {
         ...defaultSplitOptions(),
         chunk: ChunkSize.fromChars(chunkChars(form)),
@@ -364,15 +316,37 @@ export class SplitCubit {
         exclude: splitList(form.exclude),
         libPrefix: '',
       };
-      const result = await splitPrepared(
-        this.cache.prepared,
-        { repo: this.cache.repo, options, choice: { paths } },
-        { progress: { emit: (progress) => this.onProgress(progress) } },
-      );
-      const zip = await createZip([...result.files].map(([name, text]) => ({ name, text })));
-      const manifestHash = await sha256Hex(result.files.get('manifest.json') ?? '');
+      const output = await runStage({
+        prepared: this.cache.prepared,
+        repo: this.cache.repo,
+        options,
+        mode: this.mode === 'zip' ? 'zip' : 'split',
+        naming: this.naming,
+        paths,
+        onProgress: (progress) => this.onProgress(progress),
+      });
       this.stopTicker();
-      this.set({ status: 'done', form, mode: 'split', result, zip, manifestHash, elapsedMs: performance.now() - startedAt });
+      if (output.mode === 'zip') {
+        this.set({
+          status: 'done',
+          form,
+          mode: 'zip',
+          txt: output.txt,
+          zip: output.zip,
+          manifestHash: output.manifestHash,
+          elapsedMs: performance.now() - startedAt,
+        });
+        return;
+      }
+      this.set({
+        status: 'done',
+        form,
+        mode: 'split',
+        result: output.result,
+        zip: output.zip,
+        manifestHash: output.manifestHash,
+        elapsedMs: performance.now() - startedAt,
+      });
     } catch (error) {
       this.stopTicker();
       if ((error as Error).name === 'AbortError') return;
