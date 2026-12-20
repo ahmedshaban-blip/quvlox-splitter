@@ -1,8 +1,7 @@
 import { defaultSplitOptions } from '../../domain/entities/split-options.ts';
 import type { RunProgress } from '../../domain/entities/run-progress.ts';
-import { resolveLinkBranch } from '../../data/github/refs-client.ts';
 import { parseRepoUrl } from '../../domain/services/repo-url-parser.ts';
-import { apiBaseUrl } from '../config/api.ts';
+import { resolveBranchFromLink } from './link-branch.ts';
 import { deliveredPathOf } from '../../domain/services/build-txt-files.ts';
 import { fetchPrepared } from './fetch-stage.ts';
 import { runStage } from './run-stage.ts';
@@ -82,31 +81,13 @@ export class SplitCubit {
   }
 
   private async resolveFromLink(repoUrl: string): Promise<void> {
-    let parsed;
-    try {
-      parsed = parseRepoUrl(repoUrl, '');
-    } catch {
-      return;
-    }
-    if (parsed.branchCandidates.length === 0) return;
     if (this.state.status !== 'idle') return;
-    const match = await resolveLinkBranch(
-      apiBaseUrl(),
-      parsed.ref.owner,
-      parsed.ref.name,
-      parsed.branchCandidates,
-      parsed.treeRemainder,
-      this.state.form.token.trim() || undefined,
-    );
+    const resolved = await resolveBranchFromLink(repoUrl, this.state.form.token.trim() || undefined);
+    if (resolved === null) return;
     if (this.state.status !== 'idle' || this.state.form.repoUrl !== repoUrl) return;
-    const note = match
-      ? match.subfolder
-        ? `Branch ${match.branch} taken from the link. The path ${match.subfolder} in the link is ignored for now; the whole repository is split.`
-        : `Branch ${match.branch} taken from the link. You can change it.`
-      : 'That link does not name a branch that exists. Pick one below.';
     this.set({
       status: 'idle',
-      form: { ...this.state.form, branch: match ? match.branch : '', branchSource: match ? 'link' : null, branchNote: note },
+      form: { ...this.state.form, branch: resolved.branch, branchSource: resolved.source, branchNote: resolved.note },
       error: null,
     });
   }

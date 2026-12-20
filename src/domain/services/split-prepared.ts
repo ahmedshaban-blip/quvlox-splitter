@@ -6,6 +6,7 @@ import type { SplitOptions } from '../entities/split-options.ts';
 import type { ProgressSink } from '../ports/progress-sink.ts';
 import type { RepoRef } from '../values/repo-ref.ts';
 import { buildRunFiles } from './run-files.ts';
+import { selectionExtras } from './selection-extras.ts';
 import { buildRunOutput } from './run-output-builder.ts';
 import { planParts } from './part-planner.ts';
 import { writeParts } from './part-writer.ts';
@@ -44,18 +45,7 @@ export async function splitPrepared(
   const textFiles: TextFile[] = included.map((path) => toTextFile(byPath.get(path) as SourceFile));
   const sections: Section[] = textFiles.map((file) => ({ path: file.path, text: buildSection(file.path, file.body) }));
   const chars = textFiles.reduce((sum, file) => sum + file.chars, 0);
-  const binary = prepared.files.filter((file) => file.kind === 'binary').map((file) => ({ path: file.path, bytes: file.bytes }));
-  const skipped = prepared.files
-    .filter((file) => file.kind === 'skipped')
-    .map((file) => ({ path: file.path, reason: file.reason ?? 'filtered out' }));
-  const leftOut = prepared.files.filter((file) => file.kind === 'text' && !wanted.has(file.path));
-  const excludedByChoice = leftOut.length === 0
-    ? undefined
-    : {
-        files: leftOut.length,
-        bytes: leftOut.reduce((sum, file) => sum + file.bytes, 0),
-        paths: leftOut.map((file) => file.path),
-      };
+  const { binary, skipped, excludedByChoice } = selectionExtras(prepared.files, wanted);
 
   progress?.emit({ stage: 'splitting', textFiles: textFiles.length, charsPacked: 0 });
   const meta: RunMeta = {

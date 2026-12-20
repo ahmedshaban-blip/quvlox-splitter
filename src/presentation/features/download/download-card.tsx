@@ -1,20 +1,16 @@
 import { useMemo, useState } from 'react';
-import type { TreeNode } from '../../../domain/entities/file-tree.ts';
-import type { RepoFile } from '../../../domain/entities/repo-file.ts';
-import { allDirectories, buildTree, flattenTree } from '../../../domain/services/file-tree.ts';
 import { planZip } from '../../../domain/services/zip-selection.ts';
-import { filterPaths, selectAll, totalBytes } from '../../../domain/services/download-filter.ts';
+import { totalBytes } from '../../../domain/services/download-filter.ts';
+import { bytesLabel } from '../../format/format.ts';
+import { useDownloadSelection } from './use-download-selection.ts';
 import { listFromLink, type LinkListing } from '../../../data/github/folder-zip.ts';
 import { zipSelection, type SelectionSize } from '../../../data/github/selection-zip.ts';
-import { bytesLabel } from '../../format/format.ts';
 import { Icon } from '../../components/icon.tsx';
 import { RepoRef } from '../../../domain/values/repo-ref.ts';
 import { TreeRow } from '../select/tree-row.tsx';
+import { DownloadToolbar } from './download-toolbar.tsx';
+import { DownloadFooter } from './download-footer.tsx';
 import { TextureButton } from '../../ui/texture-button.tsx';
-
-function toFiles(listing: LinkListing): RepoFile[] {
-  return listing.paths.map((path) => ({ path, bytes: listing.sizes.get(path) ?? 0, kind: 'text' as const, reason: null }));
-}
 
 function save(blob: Blob, name: string): void {
   const objectUrl = URL.createObjectURL(blob);
@@ -34,42 +30,13 @@ function save(blob: Blob, name: string): void {
 export function DownloadCard() {
   const [url, setUrl] = useState('');
   const [listing, setListing] = useState<LinkListing | null>(null);
-  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
-  const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'zipping' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number; note?: string }>({ done: 0, total: 0 });
-
-  const files = useMemo(() => (listing ? toFiles(listing) : []), [listing]);
+  const selection = useDownloadSelection(listing);
+  const { picked, setPicked, query, setQuery, rows, counts, toggle, pickAllVisible, clearAll } = selection;
   const plan = useMemo(() => planZip(listing?.paths ?? [], picked), [listing, picked]);
   const selectedFiles = useMemo(() => new Set(plan.paths), [plan]);
-  const visible = useMemo(() => {
-    const shown = new Set(filterPaths(listing?.paths ?? [], query));
-    return files.filter((file) => shown.has(file.path));
-  }, [files, query, listing]);
-  const tree = useMemo(() => buildTree(visible), [visible]);
-  const rows = useMemo(() => flattenTree(tree, new Set(allDirectories(tree))), [tree]);
-
-  const counts = useMemo(() => {
-    const map = new Map<string, { on: number; total: number }>();
-    const walk = (node: TreeNode): { on: number; total: number } => {
-      let on = 0;
-      let total = 0;
-      for (const child of node.children) {
-        const childCount = walk(child);
-        on += childCount.on;
-        total += childCount.total;
-      }
-      if (!node.dir) {
-        total += 1;
-        if (selectedFiles.has(node.path)) on += 1;
-      }
-      map.set(node.path, { on, total });
-      return { on, total };
-    };
-    for (const node of tree) walk(node);
-    return map;
-  }, [tree, selectedFiles]);
 
   const load = async (): Promise<void> => {
     setStatus('loading');
@@ -84,19 +51,6 @@ export function DownloadCard() {
       setMessage((error as Error).message);
     }
   };
-
-  const toggle = (node: TreeNode): void => {
-    const count = counts.get(node.path);
-    const allOn = count !== undefined && count.total > 0 && count.on === count.total;
-    const next = new Set(picked);
-    if (allOn) next.delete(node.path);
-    else next.add(node.path);
-    setPicked(next);
-  };
-
-  const pickAllVisible = (): void => setPicked(selectAll(picked, visible.map((file) => file.path)));
-
-  const clearAll = (): void => setPicked(new Set());
 
   const listingSize: SelectionSize = {
     tickedBytes: plan.paths.reduce((sum, path) => sum + (listing?.sizes.get(path) ?? 0), 0),
@@ -156,23 +110,7 @@ export function DownloadCard() {
 
       {listing ? (
         <>
-          <div className="tree-tools">
-            <label className="tsearch">
-              <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                <circle cx="5" cy="5" r="3.4" stroke="currentColor" strokeWidth="1.2" />
-                <path d="M7.6 7.6 10.5 10.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              </svg>
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Find a file or path…"
-                aria-label="Filter download paths"
-                spellCheck={false}
-              />
-            </label>
-            <button type="button" className="tlink" onClick={pickAllVisible}>All</button>
-            <button type="button" className="tlink dim" onClick={clearAll}>None</button>
-          </div>
+          <DownloadToolbar query={query} onQuery={setQuery} onAll={pickAllVisible} onNone={clearAll} />
           <div className="tree">
             {rows.map(({ node, depth }) => (
               <TreeRow
@@ -188,18 +126,14 @@ export function DownloadCard() {
             ))}
             {rows.length === 0 ? <p className="hint" style={{ padding: '10px 18px' }}>Nothing matches {query.trim()}.</p> : null}
           </div>
-          <div className="form-foot">
-            <span className="hint">
-              {plan.paths.length} ticked · {bytesLabel(pickedBytes)} · zip keeps the repository paths
-            </span>
-            <TextureButton tone="jade" onClick={() => void download()} disabled={plan.paths.length === 0 || status === 'zipping'}>
-              {status === 'zipping'
-                ? progress.note ? `Zipping · ${progress.note}` : `Zipping ${progress.done}/${progress.total}`
-                : plan.paths.length === 0
-                  ? 'Download as zip'
-                  : `Download ${plan.paths.length} ${plan.paths.length === 1 ? 'file' : 'files'} as zip`}
-            </TextureButton>
-          </div>
+          <DownloadFooter
+            ticked={plan.paths.length}
+            bytes={pickedBytes}
+            zipping={status === 'zipping'}
+            label={progress.note ? `Zipping · ${progress.note}` : `Zipping ${progress.done}/${progress.total}`}
+            disabled={plan.paths.length === 0}
+            onDownload={() => void download()}
+          />
         </>
       ) : (
         <div className="form-foot">
