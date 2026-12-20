@@ -1,0 +1,60 @@
+name: preview
+
+# Every push to a branch other than main publishes a preview of that branch.
+# The build uses the Pages Function for the API (same origin), so no Worker URL
+# and no CORS is involved; production stays exactly as it is until main moves.
+
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PAGES_PROJECT: quvlox-splitter
+  WRANGLER: npx --yes wrangler@4.176.0
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      TOKEN_UNDERSCORE: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TOKEN_PLAIN: ${{ secrets.CLOUDFLAREAPITOKEN }}
+      ACCOUNT_UNDERSCORE: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      ACCOUNT_PLAIN: ${{ secrets.CLOUDFLAREACCOUNTID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Find the Cloudflare credentials
+        run: |
+          if [ -n "${TOKEN_UNDERSCORE}" ]; then
+            echo "CLOUDFLARE_API_TOKEN=${TOKEN_UNDERSCORE}" >> "$GITHUB_ENV"
+          elif [ -n "${TOKEN_PLAIN}" ]; then
+            echo "CLOUDFLARE_API_TOKEN=${TOKEN_PLAIN}" >> "$GITHUB_ENV"
+          else
+            echo "::error::No API token secret (CLOUDFLARE_API_TOKEN or CLOUDFLAREAPITOKEN)."
+            exit 1
+          fi
+          if [ -n "${ACCOUNT_UNDERSCORE}" ]; then
+            echo "CLOUDFLARE_ACCOUNT_ID=${ACCOUNT_UNDERSCORE}" >> "$GITHUB_ENV"
+          elif [ -n "${ACCOUNT_PLAIN}" ]; then
+            echo "CLOUDFLARE_ACCOUNT_ID=${ACCOUNT_PLAIN}" >> "$GITHUB_ENV"
+          else
+            echo "::error::No account id secret (CLOUDFLARE_ACCOUNT_ID or CLOUDFLAREACCOUNTID)."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Deploy the preview
+        run: $WRANGLER pages deploy dist --project-name "$PAGES_PROJECT" --branch preview --commit-dirty=true

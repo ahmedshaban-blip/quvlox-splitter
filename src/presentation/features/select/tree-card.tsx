@@ -4,6 +4,8 @@ import { allDirectories, flattenTree } from '../../../domain/services/file-tree.
 import type { FilterId } from '../../../domain/services/selection-filters.ts';
 import { Icon } from '../../components/icon.tsx';
 import type { SelectState } from '../../state/split-state.ts';
+import { AnimatePresence } from 'motion/react';
+import { CollapseItem } from '../../ui/animated-collapse.tsx';
 import { BulkSearchReport } from './bulk-search-report.tsx';
 import { SelectFooter } from './select-footer.tsx';
 import { TreeRow } from './tree-row.tsx';
@@ -75,19 +77,22 @@ export function TreeCard({ state, onFilter, onNode, onAll, onNone, onSelectPaths
       ) : null}
 
       <div className="tree">
-        {rows.map(({ node, depth }) => (
-          <TreeRow
-            key={node.path}
-            node={node}
-            depth={depth}
-            count={state.view.counts.get(node.path)}
-            selected={state.view.selected}
-            open={expanded.has(node.path)}
-            onToggle={onNode}
-            onOpen={toggleOpen}
-            onDownload={state.mode === 'zip' ? onDownloadFile : undefined}
-          />
-        ))}
+        <AnimatePresence initial={false}>
+          {rows.map(({ node, depth }) => (
+            <CollapseItem key={node.path}>
+              <TreeRow
+                node={node}
+                depth={depth}
+                count={state.view.counts.get(node.path)}
+                selected={state.view.selected}
+                open={expanded.has(node.path)}
+                onToggle={onNode}
+                onOpen={toggleOpen}
+                onDownload={state.mode === 'zip' ? onDownloadFile : undefined}
+              />
+            </CollapseItem>
+          ))}
+        </AnimatePresence>
         {rows.length === 0 ? (
           <p className="hint" style={{ padding: '10px 10px 12px' }}>
             Nothing matches {query.trim()}. Clear the box to see the whole tree again.

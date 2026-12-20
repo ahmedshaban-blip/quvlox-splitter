@@ -1,9 +1,10 @@
 import type { PartSummary } from '../../../domain/entities/records.ts';
 import { bytesLabel } from '../../format/format.ts';
+import { SpotlightRow } from '../../ui/spotlight-row.tsx';
 
 export function PartRow({ part, firstPath, width, onDownload }: { part: PartSummary; firstPath: string; width: number; onDownload: () => void }) {
   return (
-    <tr>
+    <SpotlightRow>
       <td className="part" data-label="Part">p{String(part.part).padStart(2, '0')}</td>
       <td className="files" data-label="Files">{part.files} files</td>
       <td className="path" data-label="First file" title={firstPath}>{firstPath}</td>
@@ -17,6 +18,6 @@ export function PartRow({ part, firstPath, width, onDownload }: { part: PartSumm
       <td className="act" data-label="Download">
         <button type="button" className="dl" onClick={onDownload}>txt ↓</button>
       </td>
-    </tr>
+    </SpotlightRow>
   );
 }

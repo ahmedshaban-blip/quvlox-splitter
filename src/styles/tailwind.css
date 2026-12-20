@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+
+/* Tailwind v4 reads our existing design tokens instead of inventing a palette.
+   `inline` keeps the utilities pointing at the live var(), so [data-theme='dark'] swaps with them. */
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-card: var(--surface-subtle);
+  --color-elevated: var(--surface-elevated);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-secondary);
+  --color-hair: var(--border-subtle);
+  --color-petrol: var(--primary);
+  --color-jade: #16a37f;
+  --color-coral: var(--accent);
+  --color-ok: var(--success);
+  --color-warn: var(--warning);
+  --color-bad: var(--error);
+
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-ui: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --radius-card: 12px;
+  --radius-field: 9px;
+
+  --ease-out-quint: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  /* Our own CSS is unlayered and therefore still wins over these; this only fills the gaps
+     preflight would otherwise leave (form controls inheriting UI font, no default outline). */
+  button, input, textarea, select { font: inherit; color: inherit; }
+  :focus-visible { outline: none; }
+}
