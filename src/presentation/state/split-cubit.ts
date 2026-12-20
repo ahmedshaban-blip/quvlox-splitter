@@ -5,8 +5,8 @@ import { resolveBranchFromLink } from './link-branch.ts';
 import { deliveredPathOf } from '../../domain/services/build-txt-files.ts';
 import { fetchPrepared } from './fetch-stage.ts';
 import { runStage } from './run-stage.ts';
-import { EMPTY_SELECTION, everything, textPaths, withFilter, withPaths, type SelectionState } from '../../domain/services/selection-set.ts';
-import { pathsUnder } from '../../domain/services/file-tree.ts';
+import { EMPTY_SELECTION, type SelectionState } from '../../domain/services/selection-set.ts';
+import { allChosen, filtered, noneChosen, toggledNode, withPathsChosen } from './selection-actions.ts';
 import type { TreeNode } from '../../domain/entities/file-tree.ts';
 import type { FilterId } from '../../domain/services/selection-filters.ts';
 import { ChunkSize } from '../../domain/values/chunk-size.ts';
@@ -196,31 +196,30 @@ export class SplitCubit {
 
   toggleFilter(id: FilterId): void {
     if (this.state.status !== 'selecting') return;
-    this.refresh(withFilter(this.state.selection, id));
+    this.refresh(filtered(this.state.selection, id));
   }
 
   toggleNode(node: TreeNode): void {
     if (this.state.status !== 'selecting') return;
-    const count = this.state.view.counts.get(node.path);
-    const allOn = count !== undefined && count.total > 0 && count.on === count.total;
-    const paths = node.dir ? pathsUnder(node) : node.file && node.file.kind === 'text' ? [node.file.path] : [];
-    this.refresh(withPaths(this.state.selection, paths, !allOn));
+    const next = toggledNode(this.state.selection, node, this.state.view.counts);
+    if (next) this.refresh(next);
   }
 
   /** Ticks or clears many files in one state update, for a bulk search result. */
   selectPaths(paths: readonly string[], value: boolean): void {
-    if (this.state.status !== 'selecting' || paths.length === 0) return;
-    this.refresh(withPaths(this.state.selection, paths, value));
+    if (this.state.status !== 'selecting') return;
+    const next = withPathsChosen(this.state.selection, paths, value);
+    if (next) this.refresh(next);
   }
 
   selectAll(): void {
     if (this.state.status !== 'selecting') return;
-    this.refresh(everything());
+    this.refresh(allChosen());
   }
 
   selectNone(): void {
     if (this.state.status !== 'selecting') return;
-    this.refresh(withPaths(everything(), textPaths(this.state.files), false));
+    this.refresh(noneChosen(this.state.files));
   }
 
   setChunk(chunkKb: string): void {
@@ -269,7 +268,7 @@ export class SplitCubit {
       });
       this.stopTicker();
       this.cache = cacheRepository(parsed.ref, prepared);
-      this.selection = everything();
+      this.selection = allChosen();
       this.set(buildSelectState(this.cache, form, this.selection, this.mode, this.naming, null));
     } catch (error) {
       this.stopTicker();
