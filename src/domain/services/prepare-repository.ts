@@ -6,6 +6,7 @@ import type { ArchiveExtractor } from '../ports/archive-extractor.ts';
 import type { ProgressSink } from '../ports/progress-sink.ts';
 import type { RepoSnapshot, RepoSource } from '../ports/repo-source.ts';
 import type { RepoRef } from '../values/repo-ref.ts';
+import type { FetchMode } from '../values/fetch-mode.ts';
 import { buildTree } from './file-tree.ts';
 import { describeEntries } from './repo-files.ts';
 
@@ -32,6 +33,8 @@ export interface PreparedRepo {
   readonly binaryFiles: number;
   readonly skippedFiles: number;
   readonly textBytes: number;
+  /** Which fetch produced this: 'full' downloaded everything, 'text-only' skipped binaries. */
+  readonly fetchMode: FetchMode;
 }
 
 export async function prepareRepository(request: PrepareRequest, deps: PrepareDependencies): Promise<PreparedRepo> {
@@ -60,5 +63,6 @@ export async function prepareRepository(request: PrepareRequest, deps: PrepareDe
     binaryFiles: summary.binaryFiles,
     skippedFiles: summary.skippedFiles,
     textBytes: summary.textBytes,
+    fetchMode: 'full',
   };
 }

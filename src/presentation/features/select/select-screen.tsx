@@ -27,7 +27,7 @@ export function SelectScreen({ state, onFilter, onNode, onAll, onNone, onSelectP
 }) {
   return (
     <>
-      <SelectHeader repo={state.repo} onBack={onBack} />
+      <SelectHeader repo={state.repo} fetchMode={state.form.fetchMode} onBack={onBack} />
 
       <OutputBar mode={state.mode} naming={state.naming} onMode={onMode} onNaming={onNaming} />
 
@@ -54,8 +54,9 @@ export function SelectScreen({ state, onFilter, onNode, onAll, onNone, onSelectP
           />
           <p className="caption">
             <Icon name="shield" size={11} />
-            The tree comes from the tarball already fetched for this run. Nothing is stored, and ticking boxes makes no
-            extra request to GitHub.
+            {state.form.fetchMode === 'text-only'
+              ? 'The tree comes from the GitHub listing, and only text files were downloaded. Nothing is stored, and ticking boxes makes no extra request to GitHub.'
+              : 'The tree comes from the tarball already fetched for this run. Nothing is stored, and ticking boxes makes no extra request to GitHub.'}
           </p>
         </div>
         <div className="col">

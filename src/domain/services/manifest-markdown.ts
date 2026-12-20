@@ -3,6 +3,7 @@ import type { PartRecord, PartSummary, Verification } from '../entities/records.
 import type { RunMeta } from '../entities/run-meta.ts';
 import { humanSize } from './human-size.ts';
 import { SMALL_EXCLUSION, type ChoiceExclusion } from './manifest-json.ts';
+import type { FetchMode } from '../values/fetch-mode.ts';
 
 export interface MarkdownInput {
   readonly meta: RunMeta;
@@ -13,6 +14,7 @@ export interface MarkdownInput {
   readonly fileInfo: readonly FileInfo[];
   readonly verification: Verification;
   readonly excludedByChoice?: ChoiceExclusion;
+  readonly fetchMode?: FetchMode;
 }
 
 function partLabel(set: string): string {
@@ -85,6 +87,9 @@ export function buildManifestMarkdown(input: MarkdownInput): string {
     } else {
       lines.push('', `The list is long, so only the count and size are recorded here.`);
     }
+  }
+  if (input.fetchMode === 'text-only' && input.binary.length > 0) {
+    lines.push('', '> Binary files were not downloaded in this run. Their sizes come from the GitHub tree listing, and their contents are not in this output.', '');
   }
   if (input.binary.length > 0) {
     lines.push('', '## Skipped as binary', '');

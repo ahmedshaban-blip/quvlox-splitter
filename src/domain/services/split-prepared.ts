@@ -126,6 +126,7 @@ export async function splitPrepared(
     included,
     chars,
     excludedByChoice,
+    fetchMode: prepared.fetchMode,
     now: (deps.now ?? (() => new Date()))(),
   });
   for (const [name, text] of generated) files.set(name, text);

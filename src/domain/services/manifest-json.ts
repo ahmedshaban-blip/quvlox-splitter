@@ -1,6 +1,7 @@
 import type { FileInfo } from '../entities/source-file.ts';
 import type { PartRecord, PartSummary, Verification } from '../entities/records.ts';
 import type { RunMeta } from '../entities/run-meta.ts';
+import type { FetchMode } from '../values/fetch-mode.ts';
 
 /** Files he left out on purpose, so a model reading the parts knows what is missing. */
 export interface ChoiceExclusion {
@@ -24,6 +25,7 @@ export interface ManifestInput {
   readonly tool: string;
   readonly generatedAt: string;
   readonly excludedByChoice?: ChoiceExclusion;
+  readonly fetchMode?: FetchMode;
 }
 
 /** The manifest object, in the script's key order, ready for JSON.stringify. */
@@ -37,6 +39,10 @@ export function buildManifest(input: ManifestInput): unknown {
     source: meta.source,
     tool: input.tool,
     generated_at: input.generatedAt,
+    // Only a text-only fetch adds this, so a full fetch stays byte-identical to the script.
+    ...(input.fetchMode === 'text-only'
+      ? { binary_files_downloaded: false, binary_note: 'Binary files were listed from the GitHub tree, not downloaded: their contents are not in this output.' }
+      : {}),
     totals: {
       files_included: input.fileInfo.length,
       files_binary: input.binary.length,

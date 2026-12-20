@@ -5,6 +5,7 @@ import type { SelectionView } from '../../domain/services/selection-view.ts';
 import type { RunOutput } from '../../domain/entities/run-output.ts';
 import type { TxtBuild, TxtNaming } from '../../domain/entities/txt-file.ts';
 import type { RunProgress } from '../../domain/entities/run-progress.ts';
+import type { FetchMode } from '../../domain/values/fetch-mode.ts';
 
 export interface FormState {
   readonly repoUrl: string;
@@ -17,6 +18,8 @@ export interface FormState {
   /** Where the branch value came from, so the field can say so. */
   readonly branchSource: 'typed' | 'link' | null;
   readonly branchNote: string | null;
+  /** Full fetch keeps script parity; text-only skips binaries and says so in the manifest. */
+  readonly fetchMode: FetchMode;
 }
 
 /**
@@ -115,6 +118,7 @@ export function initialForm(): FormState {
     showToken: false,
     branchSource: null,
     branchNote: null,
+    fetchMode: 'full',
   };
 }
 

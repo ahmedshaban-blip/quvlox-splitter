@@ -1,4 +1,5 @@
 import type { FileInfo } from '../entities/source-file.ts';
+import type { FetchMode } from '../values/fetch-mode.ts';
 import type { RunMeta } from '../entities/run-meta.ts';
 import type { PartRecord, PartSummary, Verification } from '../entities/records.ts';
 import { buildBinaryList, buildSummary } from './run-text-files.ts';
@@ -19,6 +20,7 @@ export interface RunFilesInput {
   readonly included: readonly string[];
   readonly chars: number;
   readonly excludedByChoice?: ChoiceExclusion;
+  readonly fetchMode?: FetchMode;
   readonly now: Date;
 }
 
@@ -36,6 +38,7 @@ export function buildRunFiles(input: RunFilesInput): Map<string, string> {
     tool: 'quvlox-splitter 2.0',
     generatedAt: stamp(input.now),
     excludedByChoice: input.excludedByChoice,
+    fetchMode: input.fetchMode,
   });
 
   const files = new Map<string, string>();
@@ -50,6 +53,7 @@ export function buildRunFiles(input: RunFilesInput): Map<string, string> {
     fileInfo: input.fileInfo,
     verification: input.verification,
     excludedByChoice: input.excludedByChoice,
+    fetchMode: input.fetchMode,
   }));
   files.set('summary.txt', buildSummary({
     meta: input.meta,
@@ -63,6 +67,7 @@ export function buildRunFiles(input: RunFilesInput): Map<string, string> {
     crlfFiles: input.fileInfo.filter((info) => info.crlf).length,
     splitFiles: new Set(input.records.filter((record) => record.split).map((record) => record.path)).size,
     excludedByChoice: input.excludedByChoice,
+    fetchMode: input.fetchMode,
   }));
   return files;
 }

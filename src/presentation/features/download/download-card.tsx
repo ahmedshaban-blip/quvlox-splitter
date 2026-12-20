@@ -3,8 +3,9 @@ import type { TreeNode } from '../../../domain/entities/file-tree.ts';
 import type { RepoFile } from '../../../domain/entities/repo-file.ts';
 import { allDirectories, buildTree, flattenTree } from '../../../domain/services/file-tree.ts';
 import { planZip } from '../../../domain/services/zip-selection.ts';
+import { filterPaths, selectAll, totalBytes } from '../../../domain/services/download-filter.ts';
 import { listFromLink, type LinkListing } from '../../../data/github/folder-zip.ts';
-import { zipSelection } from '../../../data/github/selection-zip.ts';
+import { zipSelection, type SelectionSize } from '../../../data/github/selection-zip.ts';
 import { bytesLabel } from '../../format/format.ts';
 import { Icon } from '../../components/icon.tsx';
 import { RepoRef } from '../../../domain/values/repo-ref.ts';
@@ -37,15 +38,15 @@ export function DownloadCard() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'zipping' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
-  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [progress, setProgress] = useState<{ done: number; total: number; note?: string }>({ done: 0, total: 0 });
 
   const files = useMemo(() => (listing ? toFiles(listing) : []), [listing]);
   const plan = useMemo(() => planZip(listing?.paths ?? [], picked), [listing, picked]);
   const selectedFiles = useMemo(() => new Set(plan.paths), [plan]);
   const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return needle === '' ? files : files.filter((file) => file.path.toLowerCase().includes(needle));
-  }, [files, query]);
+    const shown = new Set(filterPaths(listing?.paths ?? [], query));
+    return files.filter((file) => shown.has(file.path));
+  }, [files, query, listing]);
   const tree = useMemo(() => buildTree(visible), [visible]);
   const rows = useMemo(() => flattenTree(tree, new Set(allDirectories(tree))), [tree]);
 
@@ -93,13 +94,14 @@ export function DownloadCard() {
     setPicked(next);
   };
 
-  const pickAllVisible = (): void => {
-    const next = new Set(picked);
-    for (const file of visible) next.add(file.path);
-    setPicked(next);
-  };
+  const pickAllVisible = (): void => setPicked(selectAll(picked, visible.map((file) => file.path)));
 
   const clearAll = (): void => setPicked(new Set());
+
+  const listingSize: SelectionSize = {
+    tickedBytes: plan.paths.reduce((sum, path) => sum + (listing?.sizes.get(path) ?? 0), 0),
+    repoBytes: [...(listing?.sizes.values() ?? [])].reduce((sum, value) => sum + value, 0),
+  };
 
   const download = async (): Promise<void> => {
     if (!listing || plan.paths.length === 0) return;
@@ -112,6 +114,9 @@ export function DownloadCard() {
         ref, listing.commit, plan.paths,
         `${listing.name}${listing.folder ? `-${listing.folder.split('/').pop()}` : ''}.zip`,
         (value) => setProgress(value),
+        undefined,
+        undefined,
+        listingSize,
       );
       save(result.blob, result.fileName);
       setStatus('ready');
@@ -122,7 +127,7 @@ export function DownloadCard() {
     }
   };
 
-  const totalBytes = plan.paths.reduce((sum, path) => sum + (listing?.sizes.get(path) ?? 0), 0);
+  const pickedBytes = totalBytes(plan.paths, listing?.sizes ?? new Map<string, number>());
 
   return (
     <section className="module">
@@ -185,10 +190,12 @@ export function DownloadCard() {
           </div>
           <div className="form-foot">
             <span className="hint">
-              {plan.paths.length} ticked · {bytesLabel(totalBytes)} · zip keeps the repository paths
+              {plan.paths.length} ticked · {bytesLabel(pickedBytes)} · zip keeps the repository paths
             </span>
             <TextureButton tone="jade" onClick={() => void download()} disabled={plan.paths.length === 0 || status === 'zipping'}>
-              {status === 'zipping' ? `Zipping ${progress.done}/${progress.total}` : `Download ${plan.paths.length} files as zip`}
+              {status === 'zipping'
+                ? progress.note ? `Zipping · ${progress.note}` : `Zipping ${progress.done}/${progress.total}`
+                : `Download ${plan.paths.length} files as zip`}
             </TextureButton>
           </div>
         </>

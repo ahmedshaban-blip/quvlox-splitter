@@ -5,6 +5,9 @@ import { defaultSplitOptions } from '../../domain/entities/split-options.ts';
 import type { RunProgress } from '../../domain/entities/run-progress.ts';
 import { resolveLinkBranch } from '../../data/github/refs-client.ts';
 import { parseRepoUrl } from '../../domain/services/repo-url-parser.ts';
+import { listRepoTree } from '../../data/github/repo-tree.ts';
+import { fetchRawFile } from '../../data/github/github-api.ts';
+import { prepareTextOnly } from '../../domain/services/prepare-text-only.ts';
 import { apiBaseUrl } from '../config/api.ts';
 import { sha256Hex } from '../../domain/services/hashing.ts';
 import { prepareRepository } from '../../domain/services/prepare-repository.ts';
@@ -283,14 +286,22 @@ export class SplitCubit {
     };
 
     try {
-      const prepared = await prepareRepository(
-        { repo: parsed.ref, options, token: form.token.trim() === '' ? undefined : form.token.trim(), signal: this.abort.signal },
-        {
-          source: new WorkerRepoSource(apiBaseUrl()),
-          extractor: new TarGzExtractor(),
-          progress: { emit: (progress) => this.onProgress(progress) },
-        },
-      );
+      const token = form.token.trim() === '' ? undefined : form.token.trim();
+      const prepared = form.fetchMode === 'text-only'
+        ? await prepareTextOnly(parsed.ref, options, {
+            list: (repo, signal) => listRepoTree(repo, token, signal),
+            readFile: (repo, commit, path, signal) => fetchRawFile(repo.owner, repo.name, commit, path, signal),
+            progress: { emit: (progress) => this.onProgress(progress) },
+            signal: this.abort.signal,
+          })
+        : await prepareRepository(
+            { repo: parsed.ref, options, token, signal: this.abort.signal },
+            {
+              source: new WorkerRepoSource(apiBaseUrl()),
+              extractor: new TarGzExtractor(),
+              progress: { emit: (progress) => this.onProgress(progress) },
+            },
+          );
       this.stopTicker();
       this.cache = cacheRepository(parsed.ref, prepared);
       this.selection = everything();

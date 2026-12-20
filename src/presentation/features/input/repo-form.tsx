@@ -3,6 +3,7 @@ import { ENABLE_PRIVATE_REPOS } from '../../config/flags.ts';
 import { Icon } from '../../components/icon.tsx';
 import type { FormState } from '../../state/split-state.ts';
 import { BranchChunkFields } from './branch-chunk-fields.tsx';
+import { FetchModeField } from './fetch-mode-field.tsx';
 import { FilterFields } from './filter-fields.tsx';
 import { FormFooter } from './form-footer.tsx';
 import { RepoUrlField } from './repo-url-field.tsx';
@@ -23,6 +24,9 @@ export function RepoForm({ form, error, running, onChange, onSubmit }: { form: F
             onBranch={(branch) => onChange({ branch })}
             onChunk={(chunkKb) => onChange({ chunkKb })}
           />
+        </GroupItem>
+        <GroupItem>
+          <FetchModeField mode={form.fetchMode} onChange={(fetchMode) => onChange({ fetchMode })} />
         </GroupItem>
         <GroupItem>
           <FilterFields

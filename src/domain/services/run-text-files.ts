@@ -2,6 +2,7 @@ import type { PartSummary, Verification } from '../entities/records.ts';
 import type { RunMeta } from '../entities/run-meta.ts';
 import { humanSize } from './human-size.ts';
 import type { ChoiceExclusion } from './manifest-json.ts';
+import type { FetchMode } from '../values/fetch-mode.ts';
 
 export interface SummaryInput {
   readonly meta: RunMeta;
@@ -15,6 +16,7 @@ export interface SummaryInput {
   readonly crlfFiles: number;
   readonly splitFiles: number;
   readonly excludedByChoice?: ChoiceExclusion;
+  readonly fetchMode?: FetchMode;
 }
 
 export function buildBinaryList(binary: readonly { readonly path: string; readonly bytes: number }[]): string {
@@ -45,6 +47,9 @@ export function buildSummary(input: SummaryInput): string {
     lines.push(
       `excluded by choice: ${input.excludedByChoice.files} files (${humanSize(input.excludedByChoice.bytes)})`,
     );
+  }
+  if (input.fetchMode === 'text-only') {
+    lines.push('fetch: text files only - binary files were not downloaded, their sizes come from the GitHub tree');
   }
   if (input.crlfFiles > 0) lines.push(`files with CRLF line endings normalised to LF: ${input.crlfFiles}`);
   if (input.splitFiles > 0) lines.push(`files split across parts: ${input.splitFiles} (see manifest.md)`);

@@ -11,6 +11,8 @@ export interface ZipResult {
 }
 
 export interface ZipProgress {
+  /** Shown on the button when a stage has no per-file steps to count. */
+  readonly note?: string;
   readonly done: number;
   readonly total: number;
 }
