@@ -83,3 +83,8 @@ test('a real 404 while probing still moves on to the next branch candidate', asy
   );
   assert.ok(calls.length > 1, 'it tried more than one candidate before giving up');
 });
+
+test('a ref GitHub reports as 422 is a branch that is not there, not a mystery status', async () => {
+  stub(422, {}, JSON.stringify({ message: 'No commit found for SHA: nope', status: '422' }));
+  await assert.rejects(listTree('o', 'r', 'nope'), refuses(/Repository or branch not found/));
+});

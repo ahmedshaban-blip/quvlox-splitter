@@ -45,6 +45,24 @@ async function getJson<T>(url: string, token: string | undefined, signal?: Abort
   return (await response.json()) as T;
 }
 
+/**
+ * GitHub answers 422 "No commit found for SHA: <ref>" for a ref it cannot resolve,
+ * where every other read of the same thing is a 404. Measured on
+ * /repos/ahmedshaban-blip/web-skills/commits/main%2Fweb-performance-optimization.
+ * Callers walk a branch ladder and only step past a missing ref, so the answer has
+ * to arrive as the missing ref it is, or a folder link dies on its first candidate.
+ */
+async function commitJson<T>(url: string, token: string | undefined, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(url, { headers: headers(token), signal });
+  if (response.status === 422) {
+    throw new ApiUnavailable(describeStatus(404, (token ?? '').trim() !== ''), 404);
+  }
+  if (!response.ok) {
+    throw new ApiUnavailable(describeStatus(response.status, (token ?? '').trim() !== '', isRateLimited(response)), response.status);
+  }
+  return (await response.json()) as T;
+}
+
 export async function defaultBranchOf(owner: string, name: string, token?: string, signal?: AbortSignal): Promise<string> {
   const repo = await getJson<{ default_branch: string }>(`${API}/repos/${owner}/${name}`, token, signal);
   return repo.default_branch;
@@ -52,7 +70,7 @@ export async function defaultBranchOf(owner: string, name: string, token?: strin
 
 /** The commit a ref points at, so every later request can use an immutable sha. */
 export async function commitOf(owner: string, name: string, ref: string, token?: string, signal?: AbortSignal): Promise<string> {
-  const commit = await getJson<{ sha: string }>(`${API}/repos/${owner}/${name}/commits/${encodeURIComponent(ref)}`, token, signal);
+  const commit = await commitJson<{ sha: string }>(`${API}/repos/${owner}/${name}/commits/${encodeURIComponent(ref)}`, token, signal);
   return commit.sha;
 }
 

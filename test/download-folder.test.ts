@@ -12,7 +12,7 @@ const TREE = [
 ];
 const refs = new Set(['main', 'instinct/feat/motion']);
 
-/** The three GitHub answers the listing needs, and a 404 for a ref that is not there. */
+/** The three GitHub answers the listing needs, and what GitHub really says for a ref that is not there. */
 function stubGitHub(): string[] {
   const calls: string[] = [];
   globalThis.fetch = (async (input: string | URL | Request) => {
@@ -21,7 +21,10 @@ function stubGitHub(): string[] {
     const commit = url.match(/\/commits\/(.+)$/);
     if (commit) {
       const ref = decodeURIComponent(commit[1]);
-      if (!refs.has(ref)) return new Response('not found', { status: 404 });
+      // Measured against api.github.com: an unresolvable ref is 422, not 404.
+      if (!refs.has(ref)) {
+        return Response.json({ message: `No commit found for SHA: ${ref}`, status: '422' }, { status: 422 });
+      }
       return Response.json({ sha: 'a'.repeat(40) });
     }
     if (url.includes('/git/trees/')) return Response.json({ tree: TREE });
@@ -73,6 +76,18 @@ test('a link that points at a file is refused with its own message', async () =>
 test('a link to a branch that does not exist is refused', async () => {
   stubGitHub();
   await assert.rejects(() => listFromLink('https://github.com/o/r/tree/nope/src'), /Repository or branch not found/);
+});
+
+test('a ref GitHub cannot resolve is not a failed run: the ladder moves on to the next candidate', async () => {
+  const calls = stubGitHub();
+  // /tree/main/src makes "main/src" the longest candidate, and api.github.com answers
+  // 422 "No commit found for SHA: main/src" for it, not 404.
+  const listing = await listFromLink('https://github.com/o/r/tree/main/src');
+  assert.equal(listing.branch, 'main');
+  assert.equal(listing.folder, 'src');
+  assert.deepEqual(listing.paths, ['src/app.tsx', 'src/presentation/a.ts']);
+  assert.ok(calls.some((url) => url.endsWith('/commits/main%2Fsrc')), 'the longest candidate was probed first');
+  assert.ok(calls.some((url) => url.endsWith('/commits/main')), 'and the ladder then tried the branch that exists');
 });
 
 test('listingUnder keeps sizes, respects the path boundary and reports an empty folder', () => {
